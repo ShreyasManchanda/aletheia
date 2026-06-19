@@ -1,29 +1,33 @@
 #!/bin/bash
 
-STAGED=$(git diff --cached --name-only -z)
+STAGED=$(git diff --cached --name-only)
 
 if [ -z "$STAGED" ]; then
   exit 0
 fi
 
 any_code_changed=false
-if echo "$STAGED" | tr '\0' '\n' | grep -qvE '\.(md|txt)$'; then
-  any_code_changed=true
-fi
+while IFS= read -r FILE; do
+  case "$FILE" in
+    *.md|*.txt) ;;
+    *) any_code_changed=true; break ;;
+  esac
+done <<< "$STAGED"
 
 # ── Check 1: Code changed but IMPLEMENTATION.md not updated ──
-imp_staged=$(echo "$STAGED" | tr '\0' '\n' | grep -c "IMPLEMENTATION.md" || true)
-if [ "$any_code_changed" = true ] && [ "$imp_staged" -eq 0 ]; then
-  echo "╔══════════════════════════════════════════════════════════════╗"
-  echo "║ WARNING: Code files staged but IMPLEMENTATION.md is not.   ║"
-  echo "║ Tick off completed tasks and update Current Phase /        ║"
-  echo "║ Next Task before committing, or the Task Completion        ║"
-  echo "║ Protocol in AGENTS.md is not satisfied.                    ║"
-  echo "╚══════════════════════════════════════════════════════════════╝"
+if [ "$any_code_changed" = true ]; then
+  if ! echo "$STAGED" | grep -q "IMPLEMENTATION.md"; then
+    echo "╔══════════════════════════════════════════════════════════════╗"
+    echo "║ WARNING: Code files staged but IMPLEMENTATION.md is not.   ║"
+    echo "║ Tick off completed tasks and update Current Phase /        ║"
+    echo "║ Next Task before committing, or the Task Completion        ║"
+    echo "║ Protocol in AGENTS.md is not satisfied.                    ║"
+    echo "╚══════════════════════════════════════════════════════════════╝"
+  fi
 fi
 
 # ── Check 2: ALETHEIA_SPEC.md modified without approval ──
-if echo "$STAGED" | tr '\0' '\n' | grep -q "ALETHEIA_SPEC.md"; then
+if echo "$STAGED" | grep -q "ALETHEIA_SPEC.md"; then
   echo "╔══════════════════════════════════════════════════════════════╗"
   echo "║ WARNING: ALETHEIA_SPEC.md is staged.                       ║"
   echo "║ Editing the spec requires explicit confirmation per         ║"
@@ -32,8 +36,7 @@ if echo "$STAGED" | tr '\0' '\n' | grep -q "ALETHEIA_SPEC.md"; then
 fi
 
 # ── Check 3: AGENTS.md line-count guard ──
-agents_staged=$(echo "$STAGED" | tr '\0' '\n' | grep "AGENTS.md" || true)
-if [ -n "$agents_staged" ] && [ -f "AGENTS.md" ]; then
+if echo "$STAGED" | grep -q "AGENTS.md" && [ -f "AGENTS.md" ]; then
   lines=$(wc -l < "AGENTS.md")
   if [ "$lines" -gt 200 ]; then
     echo "╔══════════════════════════════════════════════════════════════╗"
@@ -46,7 +49,7 @@ if [ -n "$agents_staged" ] && [ -f "AGENTS.md" ]; then
 fi
 
 # ── Check 4: RBAC invariant on retrieval/ files ──
-echo "$STAGED" | tr '\0' '\n' | grep "^retrieval/.*\.py$" | while IFS= read -r FILE; do
+echo "$STAGED" | grep "^retrieval/.*\.py$" | while IFS= read -r FILE; do
   if ! git ls-files --cached --error-unmatch "$FILE" &>/dev/null; then
     continue
   fi
