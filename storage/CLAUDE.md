@@ -38,16 +38,16 @@ Never add per-user permission data to Qdrant payloads. A permission change shoul
 
 Every Cypher query that traverses relationships must include a degree cap of 50 edges per hop. No exceptions. Without this, traversal into high-volume channels (#general, CI/CD bots) causes OOM.
 
-Pattern to follow in every traversal query:
+Pattern to follow in every traversal query (multi-root safe: caps per node, not globally):
 ```cypher
 MATCH (d:Document)-[r:RELATED_TO*1..2]-(neighbor:Document)
 WHERE id(d) = $chunk_id
-WITH neighbor, r LIMIT 50
+WITH neighbor, r LIMIT 50 PER NODE OF d
 ```
 
 ## Critical: chunk_id Index
 
-The chunk_id index on Document nodes must exist before any ingestion write. Created during setup Phase 4. If it's missing, every retrieval causes a full graph scan. Check for index existence before writing in bulk_ingestion.py.
+The chunk_id index on Document nodes must exist before any ingestion write. Created during Installation Phase 4 (bulk ingestion). If it's missing, every retrieval causes a full graph scan. Check for index existence before writing in bulk_ingestion.py.
 
 ## Three Storage Systems — Separated Responsibilities
 

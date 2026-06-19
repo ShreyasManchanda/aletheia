@@ -26,27 +26,33 @@ if [ "$any_code_changed" = true ]; then
   fi
 fi
 
-# ── Check 2: ALETHEIA_SPEC.md modified without approval ──
-if echo "$STAGED" | grep -q "ALETHEIA_SPEC.md"; then
+# ── Check 2: SPEC.md modified without approval ──
+if echo "$STAGED" | grep -q "SPEC.md"; then
   echo "╔══════════════════════════════════════════════════════════════╗"
-  echo "║ WARNING: ALETHEIA_SPEC.md is staged.                       ║"
+  echo "║ WARNING: SPEC.md is staged.                                 ║"
   echo "║ Editing the spec requires explicit confirmation per         ║"
   echo "║ AGENTS.md (Approval Gates). Ensure you have approval.      ║"
   echo "╚══════════════════════════════════════════════════════════════╝"
 fi
 
-# ── Check 3: AGENTS.md line-count guard ──
-if echo "$STAGED" | grep -q "AGENTS.md" && [ -f "AGENTS.md" ]; then
-  lines=$(wc -l < "AGENTS.md")
-  if [ "$lines" -gt 200 ]; then
-    echo "╔══════════════════════════════════════════════════════════════╗"
-    echo "║ ERROR: AGENTS.md is $lines lines (max 200).                ║"
-    echo "║ Living Document Protocol requires keeping it under 200.    ║"
-    echo "║ Trim it before committing.                                 ║"
-    echo "╚══════════════════════════════════════════════════════════════╝"
-    exit 1
+# ── Check 3: Doc file line-count guards ──
+check_line_count() {
+  local file="$1" max="$2"
+  if echo "$STAGED" | grep -q "$file" && [ -f "$file" ]; then
+    lines=$(wc -l < "$file")
+    if [ "$lines" -gt "$max" ]; then
+      echo "╔══════════════════════════════════════════════════════════════╗"
+      echo "║ ERROR: $file is $lines lines (max $max).                   ║"
+      echo "║ Trim it before committing.                                 ║"
+      echo "╚══════════════════════════════════════════════════════════════╝"
+      exit 1
+    fi
   fi
-fi
+}
+
+check_line_count "AGENTS.md" 200
+check_line_count "CLAUDE.md" 200
+check_line_count "cursorrules" 150
 
 # ── Check 4: RBAC invariant on retrieval/ files ──
 echo "$STAGED" | grep "^retrieval/.*\.py$" | while IFS= read -r FILE; do

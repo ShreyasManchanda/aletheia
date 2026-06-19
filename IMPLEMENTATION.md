@@ -11,6 +11,9 @@
 ## Phase 1 — Vertical Spine
 *Goal: One Jira ticket flowing end-to-end. First cited answer returned from /ask.*
 
+- [ ] `.gitignore` created — __pycache__, .venv, .env, __pycache__, *.pyc excluded
+- [ ] `.env.example` created — template for all required env vars (JWT secret, DB URLs, API keys)
+- [ ] `__init__.py` files created in all Python subdirectories
 - [ ] Docker Compose running — Qdrant, Neo4j, Redis, Postgres all start with one command
 - [ ] Postgres schema created — users, conversations, messages, permitted_scopes, scope_registry, ingestion_state, entity_document_frequency, settings, processed_webhooks
 - [ ] Neo4j chunk_id index created on Document nodes
@@ -160,6 +163,8 @@ None currently.
 ## Notes
 *Anything worth remembering that doesn't fit elsewhere.*
 
+- Pre-commit hook installed at `.githooks/pre-commit` — runs on every commit. Enforces IMPLEMENTATION.md updates, AGENTS.md <200 lines, ALETHEIA_SPEC.md approval gate, and RBAC invariant in retrieval/ files. Helper script at `scripts/complete-task.ps1` for automated task completion.
+- Hook config: `git config core.hooksPath .githooks` (already set in this repo)
 - korotovsky Slack MCP output format must be read before writing Slack normalizer
 - Mock Slack JSON must reference GitHub issue numbers not commit SHAs
 - Entity normalisation function lives in ingestion/normalizer.py — import it everywhere, never reimplement

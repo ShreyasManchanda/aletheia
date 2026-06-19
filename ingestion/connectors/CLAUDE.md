@@ -28,7 +28,7 @@ github.py    ← official GitHub MCP, supports PRs + commits + issues, rate limi
 
 ## MCP Usage
 
-MCP servers are used for bulk_pull() only — the one-time historical fetch during setup Phase 4. They are not running during normal operation. Real-time ingestion is webhook-driven via aletheia:webhooks Redis stream.
+MCP servers are used for bulk_pull() only — the one-time historical fetch during Installation Phase 4 (bulk ingestion). They are not running during normal operation. Real-time ingestion is webhook-driven via aletheia:webhooks Redis stream.
 
 Slack content uses korotovsky not the official Slack MCP. Korotovsky is built for bulk history fetch with cursor-based pagination. Read korotovsky tool output schema before writing or modifying the Slack normalizer — mock data must match this format, not raw Slack API format.
 
@@ -38,7 +38,7 @@ DEMO_MODE=true lives in SlackConnector.bulk_pull() only. One env check, one if/e
 
 ## Rate Limiting
 
-Every MCP client call during bulk ingestion is wrapped in a token-bucket rate limiter. This is mandatory — without it, large historical ingestions hit HTTP 429 from Slack/Jira/GitHub APIs and the Phase 4 setup hangs. The rate limiter lives in each connector, not in the ingestion worker.
+Every MCP client call during bulk ingestion is wrapped in a token-bucket rate limiter. This is mandatory — without it, large historical ingestions hit HTTP 429 from Slack/Jira/GitHub APIs and Installation Phase 4 hangs. The rate limiter lives in each connector, not in the ingestion worker.
 
 ## Document Types Produced
 

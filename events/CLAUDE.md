@@ -16,10 +16,10 @@ Receives from:   ingestion/linker.py → chunk with Tier A links detected (menti
                  Neo4j (via storage/) → Event node lookups and PART_OF edge reads
 Produces for:    storage/neo4j_client.py → Event node and PART_OF edge writes
                  api/routes/ask.py → ordered list of timeline chunks for generation
-Shared contract: entity normalisation from ingestion/normalizer.py — reconstructor.py
-                 uses it to match query entities against Event.primary_entities.
-                 Import it, never reimplement.
-Must not import: ingestion/connectors/, worker/, setup/, retrieval/
+Shared contract: entity normalisation from shared/normalize.py — reconstructor.py
+                 uses it (via retrieval/classifier.py) to match query entities
+                 against Event.primary_entities. Import from shared/, never reimplement.
+Must not import: ingestion/, worker/, setup/, retrieval/
 ```
 
 ## Files

@@ -236,6 +236,8 @@ Score between 0.0 and 1.0.
 | 24–72 hours | +0.06 |
 | > 72 hours | +0.00 |
 
+**Temporal candidate window:** Tier B comparisons are limited to documents ingested within 72 hours of each other. Documents outside this temporal window are not compared for soft linking. This prevents O(n²) comparisons across the full corpus as data grows. The window is defined as `created_at` difference ≤ 72 hours between the pair. The 72-hour window is configurable via Postgres settings table (`tier_b_window_hours`, default 72).
+
 **Author co-occurrence bonus:**
 Same author_email in both documents: +0.08
 Author of A mentioned/tagged in B: +0.05
@@ -336,7 +338,7 @@ RBAC gate fetches permitted_source_scopes from Postgres and applies Qdrant filte
 - `chunk_index: int` — position within source_doc_id group, starts at 0
 
 **Update tracking (2):**
-- `version: int` — starts at 1, increments on content update
+- `version: int` — starts at 1, increments on Type 1 content update. When a document's title or body changes, the entire source_doc_id group's chunks get a new version. Type 3 additive changes (new comments) do not increment version — they create a new chunk with incremented chunk_index at the current version.
 - `superseded: bool` — True when replaced by content update; stays in Qdrant/Neo4j, filtered from retrieval
 
 **Content (2):**
@@ -501,7 +503,7 @@ Jira and GitHub MCP servers work against public data — no DEMO_MODE needed.
 | Backend API | FastAPI (Python) | Async, streaming, familiar |
 | Vector DB | Qdrant (self-hosted) | Self-hostable, hybrid search, payload filtering |
 | Graph DB | Neo4j Community | Self-hostable, Cypher, traversal |
-| Embeddings | sentence-transformers local | CPU-only, no API dependency |
+| Embeddings | sentence-transformers (BAAI/bge-small-en-v1.5) | CPU-only, no API dependency. Output dimension: 384. Qdrant collection vector size: 384. Distance: Cosine. |
 | Reranker | cross-encoder/ms-marco-MiniLM-L-6-v2 local | CPU-only, no API dependency |
 | NER | spaCy en_core_web_sm + admin entity YAML | Local, fast |
 | Query classifier | Gemini Flash API | Low cost, fast |
@@ -519,7 +521,7 @@ Jira and GitHub MCP servers work against public data — no DEMO_MODE needed.
 
 ---
 
-## 15. Setup Flow (LangGraph — 6 Phases)
+## 15. Installation Flow (LangGraph — 6 Phases)
 
 All phase state persisted by langgraph-checkpoint-postgres. Setup resumable from any interruption point.
 
@@ -647,7 +649,7 @@ Note: exact ticket IDs, commit SHAs, channel names, and entity names filled in a
 
 ---
 
-## 20. Build Phases
+## 20. Development Phases
 
 **Phase 1 — Vertical spine**
 One Jira ticket flowing end-to-end: mcp-atlassian bulk pull → NormalizedChunk → embed → Qdrant upsert → FastAPI /ask → basic vector search (no RBAC, no graph) → cited answer. First working demo moment.
@@ -692,10 +694,21 @@ aletheia/
 ├── AGENTS.md                        ← universal agent instructions
 ├── .cursorrules                     ← Cursor-specific hooks and approval gates
 ├── CLAUDE.md                        ← Claude Code-specific agent config
+├── .gitignore
 ├── docker-compose.yml
 ├── .env.example
 ├── README.md
 ├── aletheia-entities.yaml           ← admin entity config, version controlled
+├── .githooks/
+│   └── pre-commit                   ← pre-commit hook with doc and invariant checks
+├── scripts/
+│   └── complete-task.ps1            ← task completion automation for agents
+│
+├── shared/
+│   ├── __init__.py
+│   ├── normalize.py                 ← entity normalisation (imported by ingestion + retrieval, single source of truth)
+│   ├── stop_words.py                ← engineering stop-word list (single source of truth)
+│   └── patterns.py                  ← official Jira/GitHub regex patterns
 │
 ├── ingestion/
 │   ├── CONTEXT.md
@@ -707,7 +720,7 @@ aletheia/
 │   │   └── github.py                ← official GitHub MCP + rate limiter
 │   ├── normalizer.py                ← source → NormalizedChunk (19 fields)
 │   ├── chunker.py                   ← session/thread/bot + semantic split detection
-│   ├── entity_extractor.py          ← admin YAML first, spaCy second, stop-word filter
+│   ├── entity_extractor.py          ← admin YAML first, spaCy second, stop-word filter, imports shared/normalize.py + shared/stop_words.py
 │   └── linker.py                    ← Pass 1 Tier A + Tier B IDF-weighted Jaccard
 │
 ├── storage/

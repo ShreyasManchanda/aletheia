@@ -29,7 +29,7 @@ linker.py           ← Pass 1 Tier A (explicit refs) + Tier B (IDF-weighted Jac
 
 NormalizedChunk is the only object that crosses the boundary between ingestion and storage. Nothing else. If you find yourself passing a raw dict or source-specific object to storage/, stop — normalise it first.
 
-entity_extractor.py uses a shared normalisation function (lowercase + strip hyphens/underscores/spaces). This exact function must also be used in retrieval/classifier.py for entity extraction from queries. Never reimplement it — import from here.
+entity_extractor.py imports the shared normalisation function from shared/normalize.py (lowercase + strip hyphens/underscores/spaces). This exact function must also be used in retrieval/classifier.py for entity extraction from queries. Never reimplement it — import from shared/.
 
 ## Critical Rules
 

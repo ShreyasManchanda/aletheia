@@ -14,7 +14,7 @@ Receives from:   api/routes/ask.py → query string + user_id + conversation his
                  Qdrant (via storage/) → vector search results
                  Neo4j (via storage/) → graph expansion neighbors
 Produces for:    api/routes/ask.py → list of RankedChunk with citations
-Shared contract: entity normalisation function from ingestion/normalizer.py —
+Shared contract: entity normalisation function from shared/normalize.py —
                  import it, never reimplement it. Divergence silently breaks event queries.
 Must not import: ingestion/, worker/, setup/
 ```
@@ -61,7 +61,7 @@ Gemini Flash in classifier.py for the second-pass query classification. This is 
 
 ## Entity Normalisation Invariant
 
-classifier.py extracts entities from the query for event reconstruction. It must use the identical normalisation function as ingestion/entity_extractor.py. Import it — do not reimplement. Any divergence causes silent Event node lookup failure.
+classifier.py extracts entities from the query for event reconstruction. It must use the identical normalisation function from shared/normalize.py — the same function used by ingestion/entity_extractor.py. Import from shared/ — do not reimplement. Any divergence causes silent Event node lookup failure.
 
 ## What This Module Does NOT Do
 

@@ -11,7 +11,7 @@ Aletheia is a self-hosted company knowledge assistant that reconstructs events a
 - **Graph DB:** Neo4j Community 5
 - **Queue:** Redis Streams
 - **Database:** Postgres 15
-- **Embeddings:** sentence-transformers (local, CPU)
+- **Embeddings:** sentence-transformers (BAAI/bge-small-en-v1.5, local, CPU)
 - **Reranker:** cross-encoder/ms-marco-MiniLM-L-6-v2 (local, CPU)
 - **Setup orchestration:** LangGraph + langgraph-checkpoint-postgres
 - **Frontend:** React
@@ -53,6 +53,9 @@ pip install -r requirements.txt
 python setup/nodes/entity_config.py --interactive
 
 # Pre-commit hook runs automatically on commit; see .githooks/pre-commit
+
+# Complete task documentation (optional)
+pwsh scripts/complete-task.ps1 -Task "Description" -Phase "N" -NextTask "Description"
 ```
 
 ---
@@ -85,7 +88,7 @@ These must never be violated regardless of what seems locally correct:
 
 2. **RBAC is Postgres-driven.** Fetch user's permitted source_scopes from Postgres. Pass `source_scope IN [list]` to Qdrant. Never store per-user permission lists in Qdrant payloads.
 
-3. **Entity normalisation is a single shared function.** Used identically at ingest time (entity_extractor.py) and query time (classifier.py). Any divergence silently breaks event reconstruction.
+3. **Entity normalisation is a single shared function.** Lives in `shared/normalize.py`. Used identically at ingest time (entity_extractor.py) and query time (classifier.py). Any divergence silently breaks event reconstruction.
 
 4. **Graph traversal always has a degree cap of 50 edges per hop.** Every Cypher query that traverses relationships must include this limit. No exceptions.
 
