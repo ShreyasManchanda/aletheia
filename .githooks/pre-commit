@@ -1,0 +1,66 @@
+#!/bin/bash
+
+STAGED=$(git diff --cached --name-only -z)
+
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+any_code_changed=false
+if echo "$STAGED" | tr '\0' '\n' | grep -qvE '\.(md|txt)$'; then
+  any_code_changed=true
+fi
+
+# ── Check 1: Code changed but IMPLEMENTATION.md not updated ──
+imp_staged=$(echo "$STAGED" | tr '\0' '\n' | grep -c "IMPLEMENTATION.md" || true)
+if [ "$any_code_changed" = true ] && [ "$imp_staged" -eq 0 ]; then
+  echo "╔══════════════════════════════════════════════════════════════╗"
+  echo "║ WARNING: Code files staged but IMPLEMENTATION.md is not.   ║"
+  echo "║ Tick off completed tasks and update Current Phase /        ║"
+  echo "║ Next Task before committing, or the Task Completion        ║"
+  echo "║ Protocol in AGENTS.md is not satisfied.                    ║"
+  echo "╚══════════════════════════════════════════════════════════════╝"
+fi
+
+# ── Check 2: ALETHEIA_SPEC.md modified without approval ──
+if echo "$STAGED" | tr '\0' '\n' | grep -q "ALETHEIA_SPEC.md"; then
+  echo "╔══════════════════════════════════════════════════════════════╗"
+  echo "║ WARNING: ALETHEIA_SPEC.md is staged.                       ║"
+  echo "║ Editing the spec requires explicit confirmation per         ║"
+  echo "║ AGENTS.md (Approval Gates). Ensure you have approval.      ║"
+  echo "╚══════════════════════════════════════════════════════════════╝"
+fi
+
+# ── Check 3: AGENTS.md line-count guard ──
+agents_staged=$(echo "$STAGED" | tr '\0' '\n' | grep "AGENTS.md" || true)
+if [ -n "$agents_staged" ] && [ -f "AGENTS.md" ]; then
+  lines=$(wc -l < "AGENTS.md")
+  if [ "$lines" -gt 200 ]; then
+    echo "╔══════════════════════════════════════════════════════════════╗"
+    echo "║ ERROR: AGENTS.md is $lines lines (max 200).                ║"
+    echo "║ Living Document Protocol requires keeping it under 200.    ║"
+    echo "║ Trim it before committing.                                 ║"
+    echo "╚══════════════════════════════════════════════════════════════╝"
+    exit 1
+  fi
+fi
+
+# ── Check 4: RBAC invariant on retrieval/ files ──
+echo "$STAGED" | tr '\0' '\n' | grep "^retrieval/.*\.py$" | while IFS= read -r FILE; do
+  if ! git ls-files --cached --error-unmatch "$FILE" &>/dev/null; then
+    continue
+  fi
+  staged_content=$(git show :"$FILE")
+  if echo "$staged_content" | grep -qE "qdrant|vector_search"; then
+    if ! echo "$staged_content" | grep -qE "rbac|permitted_scope|source_scope"; then
+      echo "╔══════════════════════════════════════════════════════════════╗"
+      echo "║ ERROR: $FILE"
+      echo "║ Touches Qdrant but has no RBAC reference.                  ║"
+      echo "║ Invariant: RBAC gate must run before any Qdrant query.     ║"
+      echo "╚══════════════════════════════════════════════════════════════╝"
+      exit 1
+    fi
+  fi
+done
+
+exit 0
