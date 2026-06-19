@@ -1,0 +1,61 @@
+# Aletheia — Cursor Rules
+
+Read AGENTS.md before any session. It contains the full project context, invariants, and approval gates.
+
+---
+
+## Session Start
+
+Before opening any file in a folder, check if that folder has a CLAUDE.md. If it does, read it before generating anything in that folder.
+It contains module-specific contracts, coupling, and constraints for that layer.
+After completing any task, update IMPLEMENTATION.md — check off the completed item and update Current Phase and Next Task at the top.
+---
+
+## Composer Sessions
+
+For any feature task, structure your context pins as:
+1. SPEC.md (always)
+2. The relevant folder's CONTEXT.md (always)
+3. The specific files you are editing (always)
+4. Any files that share a contract with what you're changing (as needed)
+
+Do not pin the entire codebase. Context quality degrades with volume.
+
+Frame tasks as constraints not requests:
+- Not: "write the Jira normalizer"
+- Yes: "write the Jira normalizer that converts raw mcp-atlassian output to NormalizedChunk as defined in ingestion/normalizer.py — must extract mentioned_ticket_ids using the Jira regex in SPEC.md Section 6"
+
+---
+
+## After Generation
+
+After generating any file, check:
+- Does this change require an update to AGENTS.md or SPEC.md?
+- Is the RBAC gate still the first operation in any retrieval path touched?
+- Was a new external API call added that isn't in SPEC.md's approved list?
+- Does any new field appear on NormalizedChunk without approval?
+
+If any of these fire, stop and flag before applying the change.
+
+---
+
+## Multi-File Edits
+
+When a change cascades across files (e.g. adding a NormalizedChunk field), list all affected files before editing any of them. Get confirmation that the full set is correct before proceeding.
+
+---
+
+## What This File Is
+
+Working memory for Cursor sessions, not documentation. When a session surfaces a pattern or rule not captured here, propose an addition. Keep under 150 lines.
+
+## Task Completion Protocol
+
+After completing any unit of work:
+1. Check off the completed item in IMPLEMENTATION.md
+2. Update "Current Phase" and "Next Task" at the top of IMPLEMENTATION.md
+3. If a bug was encountered during the work, add an entry to BUGS.md
+4. If a decision was made that deviates from SPEC.md, add it to the Decisions Log in IMPLEMENTATION.md
+5. Optionally run `pwsh scripts/complete-task.ps1` to automate steps 1-4
+
+Do not consider a task complete until IMPLEMENTATION.md reflects the completion. A pre-commit hook at `.githooks/pre-commit` enforces these checks on every commit.
