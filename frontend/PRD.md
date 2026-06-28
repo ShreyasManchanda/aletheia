@@ -377,6 +377,8 @@ Render prose answer + citation strip per §5.2 (Case C if `total ≥ 1`; Cases A
 - `chunk_id`, `source`, `source_scope`, `created_at`, `event_id`, `event_title`, `from_timeline`
 - **Required:** join every timeline row to `sources[]` by `chunk_id` for display text and citation drill-down target. Reconstructor rows often lack `text`; the join is not optional. If no matching source exists, show timestamp + source label only (no body prose).
 
+**Event title heading:** When `event_title` is present on any `timeline[]` entry, render it as a heading above the timeline entries — Inter 14px semibold, `--text-secondary`. Read the title from the first reconstructed row carrying an `event_title`; a single heading represents the whole timeline block. Omit gracefully when absent — **no empty heading element** is rendered (do not emit a bare `<h3>` with no text content).
+
 **Timeline rows to render:** Only entries where `from_timeline === true`. Omit fallback rows (`sources[:5]` without the flag) from the visual timeline even if present in `timeline[]`.
 
 **Visual specifics:**
@@ -756,6 +758,31 @@ Minimal. The aesthetic is paper, not floating cards.
 - All motion disabled under `prefers-reduced-motion`
 - All hover states are gated behind `@media (hover: hover) and (pointer: fine)` to prevent sticky-hover on touch devices
 
+**Named animations:**
+
+```css
+/* StreamingCursor blink — see §5.2 */
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+/* Apply: animation: cursor-blink 800ms steps(2, jump-none) infinite; */
+
+@keyframes spinner-pulse {
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 0.8; }
+}
+/* Apply: animation: spinner-pulse 0.6s ease-in-out infinite; */
+```
+
+Both animations are disabled under `prefers-reduced-motion: reduce`:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .streaming-cursor, .spinner { animation: none; }
+}
+```
+
 ### 8.7 Interaction depth
 
 Hover and focus polish without scale or custom cursors. All transitions use `--dur-instant` or `--dur-quick` and `--ease-out`.
@@ -774,16 +801,18 @@ Focus rings (all interactives): `:focus-visible` only — 2px deep green, 2px of
 
 ### 8.8 Layer stack (z-index)
 
-A semantic z-index scale is used throughout the application. Arbitrary values (e.g. `999`, `9999`) are banned.
+A semantic z-index scale is used throughout the application. Arbitrary values (e.g. `999`, `9999`) are banned. All z-index values are implemented as **CSS custom properties** on `:root` — components reference `var(--z-*)` rather than literal integers, so the layer order is enforced in one place.
 
-```
-content:         0
-dropdown:        100
-sticky:          200
-drawer-backdrop: 300
-drawer:          400
-toast:           500
-tooltip:         600
+```css
+:root {
+  --z-content:          0;
+  --z-dropdown:       100;
+  --z-sticky:         200;
+  --z-drawer-backdrop:300;
+  --z-drawer:         400;
+  --z-toast:          500;
+  --z-tooltip:        600;
+}
 ```
 
 ### 8.9 The four-color discipline (enforced)
@@ -818,6 +847,18 @@ Code review checklist: every PR touching color must justify which token it uses 
 | `#5C5347` on `#F4EFE6` (secondary text) | ~7.2:1 | AAA ✓ |
 
 Aged brass at `#A67520` passes AA for body text. The original `#C8923A` did not — that's why we darkened it.
+
+### 9.2b Verified contrast ratios (dark mode)
+
+Dark mode tokens (§8.1) against `--bg-page` dark `#161C1A`. Ratios computed via WCAG relative-luminance contrast.
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| `#E8E2D6` on `#161C1A` (`--text-primary` body / answer body) | ~13.4:1 | AAA ✓ |
+| `#A8A092` on `#161C1A` (`--text-secondary` UI chrome) | ~6.7:1 | AA ✓ (AAA 7:1 not required for chrome) |
+| `#7FA896` on `#161C1A` (`--brand` sage — citation IDs, brand text) | ~6.5:1 | AA ✓ (AAA not required for non-body accents) |
+
+Body / answer text passes **AAA (7:1)**. UI chrome and brand accents pass **AA (4.5:1)**. No ratio falls below AA — no fail-fast trigger. If a dark-mode token shifts in future, recompute against `#161C1A` and block merges below 4.5:1.
 
 ### 9.3 Keyboard
 
@@ -1104,6 +1145,7 @@ GET    /chunks/:id          {source_type, id, title, full_content, metadata, hig
 - Low-confidence citation UI after RAGAS score calibration
 - Slack deep links when `SLACK_WORKSPACE_URL` available
 - `last_ingested_at` exposed from Postgres `settings`
+- Entity chips — render `entities[]` from `/ask` response (max 5) as clickable chips at the bottom of the turn: below the event timeline when `hasReconstructedTimeline(response)`, otherwise below the citation strip. Click pre-fills the query input (no submit). Requires no backend change — `entities[]` is already returned by `/ask` today (§11.3).
 
 ### 11.7 Error handling (v1)
 

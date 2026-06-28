@@ -624,6 +624,9 @@ Mitigation: if corpus_size < 10, Phase 5 automatically falls back to static synt
 - Deletion reconciliation cron job (v2)
 - Squash-merge SHA remapping (v2)
 
+**Notes (v1.1 roadmap boundaries):**
+- Per-connector status detail (connected/syncing/disconnected per connector) is v1.1. v1 ships a single aggregate health block from `GET /health`.
+
 ---
 
 ## 19. Demo Script
