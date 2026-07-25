@@ -19,15 +19,19 @@ Produces for:    storage/neo4j_client.py → Event node and PART_OF edge writes
 Shared contract: entity normalisation from shared/normalize.py — reconstructor.py
                  uses it (via retrieval/classifier.py) to match query entities
                  against Event.primary_entities. Import from shared/, never reimplement.
-Must not import: ingestion/, worker/, setup/, retrieval/
+Must not import: ingestion/connectors/, worker/, setup/
 ```
 
 ## Files
 
 ```
-detector.py      ← Event node creation, PART_OF edge creation, async title generation
-reconstructor.py ← event query path, Neo4j lookup, timeline assembly
+detector.py      ← Event node creation, PART_OF edge creation, async title generation (IMPLEMENTED)
+reconstructor.py ← event query path, Neo4j lookup, timeline assembly (IMPLEMENTED Phase 5)
 ```
+
+**Phase 3 Status:** detector.py is implemented and verified. Gemini Flash async title generation with `"Event: <first 100 chars>"` fallback.
+
+**Phase 5 Status:** reconstructor.py is implemented. Provides `reconstruct_event_timeline()` which finds Event nodes by entity overlap, fetches PART_OF documents in chronological order filtered by permitted_source_scopes. Called by retrieval/pipeline.py for event queries (not graph_expander.py).
 
 ## Version C — Explicit References Only
 

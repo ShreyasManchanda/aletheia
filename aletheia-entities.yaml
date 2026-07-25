@@ -1,0 +1,68 @@
+# Aletheia Entity Configuration
+# Admin-seeded services and projects for entity extraction.
+# IDF floor: 3.0 for all seeded entities.
+# Generic tool names (kafka, jira, slack, github) are NOT seeded here.
+
+services:
+  - name: kafka-clients
+    aliases: [client, clients, kafka-client]
+  
+  - name: kafka-streams
+    aliases: [streams, ks, kstreams]
+  
+  - name: kafka-connect
+    aliases: [connect, kc]
+  
+  - name: kafka-broker
+    aliases: [broker, broker-server, server]
+  
+  - name: share-session
+    aliases: [share-session-handler, session-handler]
+  
+  - name: group-coordinator
+    aliases: [coordinator, group-coord]
+  
+  - name: transaction-coordinator
+    aliases: [txn-coordinator, transaction]
+  
+  - name: sticky-assignor
+    aliases: [sticky, assignor]
+  
+  - name: offset-storage
+    aliases: [offset-store, offset-reader]
+  
+  - name: share-partition-manager
+    aliases: [share-partition, partition-manager]
+
+projects:
+  - name: KAFKA
+    aliases: [Apache Kafka, apache-kafka, kafka-project]
+  
+  - name: apache/kafka
+    aliases: [kafka-repo, kafka-github]
+
+scope_mappings:
+  engineering:
+    slack_channels:
+      - "#incidents"
+      - "#engineering"
+      - "#backend"
+      - "#deployments"
+      - "#general"
+    jira_projects:
+      - "KAFKA"
+    github_repos:
+      - "apache/kafka"
+  
+  payments:
+    slack_channels:
+      - "#payments"
+    jira_projects: []
+    github_repos: []
+  
+  hr:
+    slack_channels:
+      - "#hr-private"
+      - "#people-ops"
+    jira_projects: []
+    github_repos: []

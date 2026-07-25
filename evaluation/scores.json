@@ -1,0 +1,10 @@
+{
+  "context_relevance": 0.7525,
+  "faithfulness": 0.7932,
+  "answer_relevance": 0.8086,
+  "total": 30,
+  "num_context_scored": 30,
+  "skipped_faithfulness": 0,
+  "corpus_size": 109,
+  "date": "2026-06-28"
+}

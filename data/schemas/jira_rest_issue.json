@@ -1,0 +1,88 @@
+{
+  "source": "Apache Jira REST API",
+  "url": "https://issues.apache.org/jira/rest/api/2",
+  "project": "KAFKA",
+  "total": 19431,
+  "issues": [
+    {
+      "key": "KAFKA-20720",
+      "id": "13655178",
+      "self": "https://issues.apache.org/jira/rest/api/2/issue/13655178",
+      "fields": {
+        "summary": "Review level for client-side log on share session errors",
+        "status": "Open",
+        "priority": "Major",
+        "issuetype": "Bug",
+        "created": "2026-06-20T22:20:01.000+0000",
+        "updated": "2026-06-20T22:31:07.000+0000",
+        "creator": "Nilesh Kumar",
+        "assignee": "Nilesh Kumar",
+        "description": "When share sessions are evicted or get out of sync (broker-managed), the share consumer gets\u00a0{{{}SHARE_SESSION_NOT_FOUND{}}},\u00a0{{{}INVALID_SHARE_SESSION_EPOCH{}}}, or\u00a0{{SHARE_SESSION_LIMIT_REACHED}}\u00a0logged at INFO in\u00a0{{{}ShareSessionHandler{}}}, with an alarming message like\u00a0{{{}\"Node {} was unable to process the ShareFetch/ShareAcknowledge request\"{}}}.\r\n * This is self-healing on the client (re-sends a full ShareFetch/ShareAcknowledge via\u00a0{{{}nextCloseExistingAttemptNew(){}}}); no client-side action is possible.\r\n * Session cache is broker-managed; visibility (metrics, configs) lives on the broker.\r\n * Broker-side logs for epoch mismatch are already at DEBUG ({{{}SharePartitionManager{}}},\u00a0{{{}ShareSessionContext{}}}).\r\n\r\nRelated:\u00a0KAFKA-20713\u00a0(fetch equivalent, fixed in PR #22617).\r\n\r\nThis Jira is to review the client-side log in\u00a0{{ShareSessionHandler}}\u00a0(consider DEBUG +\u00a0{{{}isDebugEnabled{}}}, aligned with\u00a0{{{}FetchSessionHandler{}}}, so apps keep relevant INFO without this noise).\r\n\u00a0"
+      }
+    },
+    {
+      "key": "KAFKA-20719",
+      "id": "13655174",
+      "self": "https://issues.apache.org/jira/rest/api/2/issue/13655174",
+      "fields": {
+        "summary": "\"Streams\" group sticky assignor not sticky at startup",
+        "status": "Open",
+        "priority": "Critical",
+        "issuetype": "Bug",
+        "created": "2026-06-20T18:55:04.000+0000",
+        "updated": "2026-06-20T19:30:01.000+0000",
+        "creator": "Matthias J. Sax",
+        "assignee": "Ziyun Fu",
+        "description": "For \"streams\" groups (KIP-1071), the sticky-assignor is not sticky at startup of a new KS instance/client.\r\n\r\nIn the \"classic\" protocol, a newly starting client encodes what task directories it finds in its local state directory as part of the rebalance metadata. This allows the \"classic\" client-side sticky assignor to re-assign tasks to previous clients, meeting the goal of being sticky.\r\n\r\nIn contrast, for \"streams\" group no such information is encoded. A starting instance correctly sends empty previous assignment on its initial \"join group heartbeat\" (with epoch=0). While the group coordinator does pass in the \"current/previous assignment\" into the sticky assignor, new clients/threads get a new memberId, and thus previous state cannot be re-assigned in a sticky manner on startup. (Note, static membership might address this, but it's also not yet supported for \"streams\" group: https://issues.apache.org/jira/browse/KAFKA-20169)\r\n\r\nTo fix this issue, we should encode offset information(derived from the local task offset checkpoint) via `taskOffsetSum` field in the \"join group heartbeat\", and update the sticky-assignor to use this data.\r\n\r\nThis ticket is blocked by https://issues.apache.org/jira/browse/KAFKA-20116 which does add support for `taskOffsetSum` client and broker side already, to support warmup tasks. After KAFKA-20116 was completed, this ticket would need to fix the sticky-assignor itself to use the newly available data."
+      }
+    },
+    {
+      "key": "KAFKA-20718",
+      "id": "13655160",
+      "self": "https://issues.apache.org/jira/rest/api/2/issue/13655160",
+      "fields": {
+        "summary": "Flaky: OffsetStorageReaderTest -> testClosingOffsetReaderWhenOffsetStoreHangsAndHasIncompleteFutures",
+        "status": "Open",
+        "priority": "Major",
+        "issuetype": "Test",
+        "created": "2026-06-20T08:53:54.000+0000",
+        "updated": "2026-06-20T10:05:42.000+0000",
+        "creator": "majialong",
+        "assignee": "majialong",
+        "description": "\u00a0\r\n{code:java}\r\nExceptionorg.mockito.exceptions.verification.WantedButNotInvoked: Wanted but not invoked:completableFuture.get();-> at java.base/java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2071)Actually, there were zero interactions with this mock.at\u00a0java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2071)at\u00a0org.apache.kafka.connect.storage.OffsetStorageReaderTest.testClosingOffsetReaderWhenOffsetStoreHangsAndHasIncompleteFutures(OffsetStorageReaderTest.java:147)at\u00a0java.lang.reflect.Method.invoke(Method.java:569)at\u00a0java.util.ArrayList.forEach(ArrayList.java:1511)at\u00a0java.util.ArrayList.forEach(ArrayList.java:1511) {code}\r\nhttps://develocity.apache.org/scans/tests?search.names=Git%20branch&search.relativeStartTime=P28D&search.rootProjectNames=kafka&search.timeZoneId=America%2FLos_Angeles&search.values=trunk&tests.container=org.apache.kafka.connect.storage.OffsetStorageReaderTest"
+      }
+    },
+    {
+      "key": "KAFKA-20717",
+      "id": "13655123",
+      "self": "https://issues.apache.org/jira/rest/api/2/issue/13655123",
+      "fields": {
+        "summary": "Add KIP-1331 broker-side observability sensors (plugin.setTopology / plugin.getTopology)",
+        "status": "Open",
+        "priority": "Major",
+        "issuetype": "Sub-task",
+        "created": "2026-06-19T13:23:18.000+0000",
+        "updated": "2026-06-19T13:23:18.000+0000",
+        "creator": "TengYao Chi",
+        "assignee": "TengYao Chi",
+        "description": "KIP-1331 specifies eight broker-side sensors under\r\nkafka.server:type=group-coordinator-metrics. This ticket covers the two pairs\r\nthat remain unimplemented after KAFKA-20696:\r\n\r\n\u00a0 - streams-group-topology-description-set-\\{success,error}-\\{rate,count}\r\n\u00a0 - streams-group-topology-description-get-\\{success,error}-\\{rate,count}\r\n\r\nFor reference, the cleanup-\\{cycle,eligible} and delete-\\{success,error}\r\nsensors landed in KAFKA-20696.\r\n\r\nset-\\{success,error}. plugin.setTopology already ships in trunk via\r\nStreamsGroupTopologyDescriptionManager.invokeSetTopology (added by\r\nKAFKA-20623 split 2 / #22552). The KIP-1331 sensor observability for that\r\npath was deferred and never landed. Add sensor recording at the outcome\r\nbranches inside invokeSetTopology:\r\n\u00a0 - SUCCESS branch -> set-success\r\n\u00a0 - PERMANENT branch (including the synchronous-throw and null-cause\r\n\u00a0 \u00a0 branches that fold into permanent) -> set-error\r\n\u00a0 - TRANSIENT branch -> set-error\r\n\r\nget-\\{success,error}. plugin.getTopology is added by KAFKA-20624's\r\ndescribe-path wiring (StreamsGroupTopologyDescriptionManager.\r\nattachTopologyDescriptions). Sensor recording lives in that same building\r\nblock. This ticket depends on KAFKA-20624 landing the get-path call site;\r\nthe simplest sequencing is to land KAFKA-20624 first and then add the\r\nget-success / get-error records here, or land them together in one PR if\r\nthe reviewer prefers a single \"complete KIP-1331 broker-side observability\"\r\nchange."
+      }
+    },
+    {
+      "key": "KAFKA-20716",
+      "id": "13655100",
+      "self": "https://issues.apache.org/jira/rest/api/2/issue/13655100",
+      "fields": {
+        "summary": "LSO stuck after unclean leader election",
+        "status": "Open",
+        "priority": "Major",
+        "issuetype": "Bug",
+        "created": "2026-06-19T11:30:54.000+0000",
+        "updated": "2026-06-19T11:53:13.000+0000",
+        "creator": "Luke Chen",
+        "assignee": null,
+        "description": "When a topic has an unclean leader election, the new leader might contain txn data without COMMIT/ABORT markers. However, the data in __transaction_state shows the transaction is committed/aborted, so the transaction timeout will not expire here. This causes the LSO stuck and READ_COMMITTED will never proceed.\r\n\r\n\u00a0\r\n\r\nreproduce steps:\r\n\r\n1. Create a cluster with 2 brokers\r\n\r\n2. Create a topic with unclean leader election enabled\r\n{code:java}\r\nbin/kafka-topics.sh --create --topic t1 --bootstrap-server localhost:9091 --replication-factor 2 --config unclean.leader.election.enable=true {code}\r\n3. write a txn record to the topic t1, but don't commit it, yet.\r\n\r\n4. Before the record committed in step (3), shutdown the follower broker (suppose it's broker 2)\r\n\r\n5. commit the step (3) record.\r\n\r\n6. Now, the the topic t1-0 in broker 1 contains [offset 0 (data) and offset 1 (commit)], but broker 2 only contains [offset 0 (data)]\r\n\r\n7. shutdown broker 1, so both broker 1 and 2 are down, but broker 2 is not the last leader or ELR\r\n\r\n8. start up broker 2, unclean leader election triggered\r\n\r\n9. start up broker 1, log truncation on t1-0, so the log becomes [offset 0 (data)]\r\n\r\n10. appending more non-txn data to t1-0\r\n\r\n11. consume with READ_COMMITTED, it'll return nothing.\r\n\r\n\u00a0\r\n\r\nWe never document anywhere about unclean leader election unsupported in transaction feature, I think this should be supported and we have to find out a solution for it.\r\n\r\n\u00a0"
+      }
+    }
+  ]
+}

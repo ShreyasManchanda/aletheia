@@ -9,13 +9,14 @@ Run the retrieval pipeline in strict order. Return RankedChunk list with source 
 ## Dependencies
 
 ```
-Receives from:   api/routes/ask.py → query string + user_id + conversation history
-                 Postgres (via storage/) → user's permitted_source_scopes (RBAC gate)
+Receives from:   api/routes/ask.py → query string + permitted_source_scopes (resolved by caller) + conversation history
+                 Postgres (via storage/) → user's permitted_source_scopes (RBAC gate, resolved by ask.py via rbac.py)
                  Qdrant (via storage/) → vector search results
                  Neo4j (via storage/) → graph expansion neighbors
 Produces for:    api/routes/ask.py → list of RankedChunk with citations
 Shared contract: entity normalisation function from shared/normalize.py —
                  import it, never reimplement it. Divergence silently breaks event queries.
+                 DEGREE_CAP from shared/constants.py — single source of truth.
 Must not import: ingestion/, worker/, setup/
 ```
 
@@ -23,25 +24,29 @@ Must not import: ingestion/, worker/, setup/
 
 ```
 classifier.py       ← rule-based first pass, Gemini Flash second pass
-rbac.py             ← fetches permitted_source_scopes from Postgres, builds Qdrant filter
-hybrid_search.py    ← BM25 + dense vector parallel search, RRF merge
-graph_traversal.py  ← Neo4j expansion, degree-capped, permission-filtered
-reranker.py         ← local cross-encoder, top-k capped at 10
-context_assembler.py ← groups by source_doc_id, orders by chunk_index
+rbac.py             ← Postgres-driven, source_scope IN filter. RUNS FIRST before any Qdrant query.
+                       Provides get_permitted_scopes(user_id) and make_scope_filter(scopes).
+hybrid_search.py    ← BM25 + dense vector parallel search, RRF merge (k=10)
+graph_expander.py   ← Neo4j expansion, degree-capped, permission-filtered
+reranker.py         ← local cross-encoder, top-k capped at 10. Cross-encoder score only (no RRF weight).
+context_assembler.py ← groups by source_doc_id, orders by chunk_index. Uses get_chunk_score() with None-safe fallback.
+pipeline.py         ← orchestrator: classifier → rbac.make_scope_filter → hybrid → graph → rerank → assemble
 ```
 
 ## Pipeline Order — Security-Critical, Never Change
 
 ```
 1. classifier.py       — determine query type (event / factual / general)
-2. rbac.py             — fetch permitted_source_scopes from Postgres → Qdrant filter
+2. rbac.py             — make_scope_filter(permitted_scopes) → Qdrant Filter (scopes resolved by ask.py)
 3. hybrid_search.py    — BM25 + semantic with permission filter applied
-4. graph_traversal.py  — expand via Neo4j, filter by permitted_source_scopes
+4. graph_expander.py   — expand via Neo4j, filter by permitted_source_scopes
 5. reranker.py         — cross-encoder scoring, top-k selection
 6. context_assembler.py — group and order for LLM consumption
 ```
 
-RBAC gate (step 2) runs before any Qdrant query. This is a security requirement, not a preference. If RBAC runs after search, the LLM receives data the user isn't permitted to see.
+RBAC gate (step 2) runs before any Qdrant query. This is a security requirement, not a preference. If RBAC runs after search, the LLM receives data the user isn't permitted to see. The rbac.py module provides `get_permitted_scopes(user_id)` (called by ask.py) and `make_scope_filter(permitted_scopes)` (called by pipeline.py). Empty scopes → impossible match returning zero results.
+
+**Note:** pipeline.py orchestrates these steps but does not change their order. It receives `permitted_scopes` (resolved scopes) from the caller (`api/routes/ask.py`), which calls `rbac.get_permitted_scopes()` before invoking the pipeline. This keeps RBAC testable in isolation.
 
 ## Graph Traversal Hop Limits
 
@@ -49,11 +54,15 @@ Non-event queries: 1 hop maximum. Prevents graph from pulling unrelated document
 
 Event queries: 1-2 hops. Event reconstruction is the only case that justifies deeper traversal.
 
-Degree cap: 50 edges per hop in every Cypher query. Prevents supernode OOM on high-volume channels. See storage/neo4j_client.py for the pattern.
+Degree cap: 50 edges per hop in every Cypher query. Prevents supernode OOM on high-volume channels. Uses `LIMIT {DEGREE_CAP}` (plain global limit, equivalent to per-node for single-root queries). See storage/neo4j_client.py for the pattern.
 
 ## Graceful Degradation
 
-If graph_traversal.py returns zero neighbors, continue — do not treat as an error. Fall through to reranker with hybrid search results only. This happens legitimately during the eventually-consistent window between chunk embedding (immediate) and Pass 2 edge creation (up to 30 min).
+If graph_expander.py returns zero neighbors, continue — do not treat as an error. Fall through to reranker with hybrid search results only. This happens legitimately during the eventually-consistent window between chunk embedding (immediate) and Pass 2 edge creation (up to 30 min).
+
+## Reranker Scoring
+
+Final score = cross-encoder min-max normalized score only. RRF hybrid_score is not mixed in (it was ~0.03 magnitude, contributing dead weight). When all candidates have identical cross-encoder logits (score_range=0), falls back to vec_score for all chunks. Model load failure does not set `_loaded=True`, allowing retry on next call.
 
 ## Approved External API Call
 

@@ -1,43 +1,235 @@
 # Aletheia — Frontend PRD
 
-**Version:** 1.2
-**Status:** Approved for implementation
+**Version:** 2.0
+**Status:** Rebuild — DESIGN.md alignment
 **Owner:** Engineering
-**Last updated:** 2026-06-27
+**Last updated:** 2026-06-29
 
-**Changelog (1.2):** Accessibility hardening — heading hierarchy (§9.5), skip link, `aria-label` mandate, `:focus-visible` adoption, `color-scheme: dark`, `overscroll-behavior: contain` on overlays, `Intl.DateTimeFormat` for timestamps, `tabular-nums` on timeline, `text-wrap: balance` on headings, `text-overflow: ellipsis` truncation spec, `font-variant-numeric` fixes. Motion precision — easing curve to `cubic-bezier(0.16, 1, 0.3, 1)`, `transition: all` ban, hover `@media` guard, button `scale(0.97)` active state, timeline marker `scale(1.17)`, skeleton 0.8s cycle, cursor `steps(2)` blink. Reveal cap per session (first turn only). Layer stack / semantic z-index (§8.8). Font preconnect/preload (§10).
+**Changelog (2.0):** DESIGN.md alignment — bronze/parchment palette replaces forest green (§8.1); Geist replaces Inter for UI chrome (§8.2); Living Canvas (Canvas 2D, 60-80 nodes, mouse interaction) added as ambient background; custom cursor (bronze dot with motion spring physics, gold on input, ghost trail) added; Connection Graph panel (SVG, 12-20 nodes) added below event timeline; shadcn/ui adopted for accessible primitives; wordmark scales to `clamp(96px, 12vw, 144px)`; empty state tagline → "Ask Aletheia" + "She knows."; three connector health rows (shared `/health` signal) replace single block; `hoverFine` Tailwind variant gates all hover states; `--ease-spring` for cursor/card micro-interactions only; mixed radius system (cards 6px, input 12px, panels 8px, pills 999px); input non-sticky; LeftRail overlay-only.
 
 > **Backend alignment (v1):** Synchronous `POST /ask` JSON API. v1 ships without SSE streaming, `GET /conversations`, `/sources/status`, or `GET /chunks/:id`. See §11.6 for v1.1 backlog.
 >
 > **`/ask` response fields:** `timeline[]` and `sources[].created_at` are returned from `api/routes/ask.py` (see §11.3).
 
-### Locked implementation decisions (2026-06-26)
+---
 
-| # | Decision |
-|---|---|
-| 1 | **Citation UX:** Prose answer as-is + citation strip from `sources[]`. **No** bracket `[n]` inline chips — do not change `api/prompts/system.md`. |
-| 2 | **`timeline` on `/ask`:** Return on sync JSON response; no separate timeline endpoint. |
-| 3 | **`sources[]` enrichment:** Add `created_at` only. No `metadata` fields (lost at Qdrant upsert; schema change deferred). No `external_url` API field — build client-side (Jira/GitHub only). |
-| 4 | **Right sidebar:** Single panel — connector health by default; citation detail **replaces** it on click; Esc/close restores health. No tabs or **stacked in-panel overlay** (health + citation visible at once). Responsive **drawer overlay** at narrow breakpoints (§4.2, §10) is allowed. |
-| 5 | **User switcher:** Always omit `conversation_id` after switch — new server thread per user. |
-| 6 | **Connector sidebar:** One health block ("Slack · Jira · GitHub"), not three faux per-connector rows. Per-connector rows in v1.1. |
-| 7 | **Low-confidence UI:** Omit entirely in v1 (threshold uncalibrated). Add in v1.1 after RAGAS baseline. |
-| 8 | **`/sources/:connectorId`:** No route, no placeholder pages in v1. |
-| 9 | **External URLs:** Client-side only. Demo: hardcoded Apache Jira + `VITE_GITHUB_REPO`. Production: `JIRA_BASE_URL`, `GITHUB_REPO`, `SLACK_WORKSPACE_URL` env vars. **Slack deep links skipped in v1.** |
-| 10 | **Left rail:** Client-local **single active conversation**; server `conversation_id` for multi-turn within session; rail resets on refresh. `GET /conversations` is v1.1. |
-| 11 | **Event chrome:** Terracotta timeline UI only when `timeline.some(e => e.from_timeline === true)` — not merely `timeline.length > 0` (pipeline may fall back to `sources[:5]` without real event graph). |
-| 12 | **Answer rendering:** Plain text only in v1 — no `react-markdown`. System prompt produces prose, not markdown. |
-| 13 | **Submit shortcut:** `Enter` submits, `Shift+Enter` newline — not `Cmd+Enter`. |
-| 14 | **Source count field:** Use `total` everywhere; it always equals `sources.length` on `/ask` responses. |
-| 15 | **Visual polish (v1):** Required cosmetic answer reveal (`Intl.Segmenter` chunking, §5.2); empty-state editorial entrance (§5.1); interaction depth (§8.7); right sidebar defaults collapsed ≥1200px. No global custom cursors or scroll-jacking. |
+## Product Vision
+
+Aletheia is not a chatbot. It is an instrument — the thing you reach for at 2am when the auth service is down, six people have partial context in three different tools, and you need the receipts before you page anyone else. The backend reconstructs company history from Slack, Jira, and GitHub using deterministic RBAC-aware retrieval, two-tier cross-reference linking, and pre-built event graphs. The frontend is where that capability becomes legible and trustworthy to a stressed senior engineer: a single reading column, prose that shows its work, citations you can verify in one click, and event timelines that read like a log — not another dark SaaS dashboard with a glowing input field floating over a gradient. Company knowledge, unconcealed.
 
 ---
 
-## 1. Purpose & Scope
+## What it feels like
 
-Aletheia's backend reconstructs company history from **Slack, Jira, and GitHub** using deterministic RBAC-aware retrieval, two-tier cross-reference linking, and pre-built event graphs. The frontend is the surface where that capability becomes legible and trustworthy to a stressed senior engineer.
+You type a question. For a moment, nothing — just a skeleton breathing in warm taupe. Then the answer appears, sentence by sentence, like it was written for you. Below it, the receipts: Jira ticket, Slack thread, PR. You did not have to ask six people. You click a citation card and the right panel opens — full chunk text, timestamp, score, a link to open in Jira. The health block you were not looking at is gone. This is the product working.
 
-### 1.1 Scope (v1)
+An incident query comes back with terracotta markers down the left margin. Timestamps in monospace. Each row is a moment in the sequence — not search results ranked by embedding distance, but a reconstruction. You scroll the timeline and hover a row; the marker scales slightly, an amber wash appears behind the text. You understand what happened before you finish reading the prose above. The interface did not announce that it is smart. It showed you the log.
+
+You land on an empty screen. The wordmark is the only decoration — serif, deep green, forty pixels of quiet confidence. The input waits. Three example chips sit below, written the way engineers actually type at 2am. You press `/` and the cursor is already in the field. No tour, no mascot, no "Get started" button. A blank notebook, not a dashboard.
+
+---
+
+## What the product looks like
+
+Four states define the product. Read them like screenshots in your head.
+
+### (a) Factual answer with citations
+
+> *Why did we switch from Datadog to Grafana?*
+>
+> According to a Jira ticket in the KAFKA project from late March, the team's cost review showed Datadog's bill growing roughly 40% year-over-year against flat traffic. Maya noted in #platform-eng that Grafana Cloud offered comparable coverage for their use cases with a projected 60% cost reduction. The decision was tracked through JIRA-2104 with a six-week migration timeline.
+>
+> **Citation strip:**
+> [Ticket JIRA-2104] [MessageSquare #platform-eng · mar 22] [GitBranch PR #412]
+>
+> Prose answer in Newsreader 17px, left-aligned, max 720px. Citation cards below in a horizontal strip — parchment surface, taupe border, JetBrains Mono IDs, Inter metadata. No bracket `[1][2]` in the answer body. The answer is the hero; citations are the feature.
+
+### (b) Event-mode timeline answer
+
+> *auth service is down, what changed in the last 6 hours*
+>
+> Between 02:14 and 02:41 UTC, three changes touched the auth path: a rate-limit config merge in JIRA-2847, a deploy to prod-auth from PR #891, and an escalation thread in #incidents.
+>
+> **Event reconstruction** *(terracotta left border on the timeline block)*
+>
+> ```
+> │
+> ●  06.28.26 · 02:14 UTC   jira · JIRA-2847
+> │  Rate limit threshold raised from 100 to 500 req/s — approved by @maya
+> │
+> ●  06.28.26 · 02:31 UTC   github · PR #891
+> │  Deploy auth-service v2.4.1 to production
+> │
+> ●  06.28.26 · 02:41 UTC   slack · #incidents
+> │  "auth 500s spiking since deploy" — @alex
+> ```
+>
+> Terracotta rail, monospace timestamps, Newsreader bodies. Chrome appears only when `hasReconstructedTimeline(response)` — not merely because `timeline.length > 0`.
+
+### (c) Empty state
+
+```
+                    Aletheia
+         Company knowledge, unconcealed.
+
+    ┌──────────────────────────────────────────┐
+    │  Ask what happened...                    │
+    └──────────────────────────────────────────┘
+
+    auth service is down, what changed in the last 6 hours
+    who approved the rate limit change on JIRA-2847
+    every thread mentioning the kafka migration, go
+```
+
+Centered, max-width 600px, wordmark 38vh from top. Staggered opacity entrance: wordmark → tagline → input → chips. Parchment input, taupe border. The screen is mostly whitespace. Typography does the work.
+
+### (d) Uncertainty response
+
+> *What's the Q3 headcount plan for the Berlin office?*
+>
+> I couldn't find a clear record of that — it might be outside what I have access to.
+>
+> *(No citation strip. No "0 sources" label. No dashed placeholder. No terracotta border. Silence is correct — Case A per §5.2.)*
+
+The answer carries the uncertainty. The UI does not add failure affordances where none belong.
+
+---
+
+## Design North Star
+
+This section is permanent. It applies to every screen, every component, every future PR touching visuals.
+
+### References (the taste, not the imitation)
+
+Study these and understand *why* they work — not to copy them, but to understand the aesthetic standard:
+
+- **popcorn.space** — warm off-white canvas, editorial serif headlines, copy that sounds like a human. The hero is the typography.
+- **creative.inc** — dark void, serif as the only decoration. One visual element. Everything else is empty space.
+- **claude.ai** — the interface disappears so the conversation is the product.
+- **perplexity.ai** — citations feel like a feature, not a footnote. The answer is the hero.
+- **vercel.com / equals.com** — extreme typographic confidence. Whitespace as a design decision.
+
+### The slop ban (explicit and non-negotiable)
+
+If any implementation contains any of these, it must be redesigned before merge:
+
+- Gradient orbs, glowing blobs, or any gradient used decoratively
+- Glassmorphism (frosted glass / backdrop-blur on cards)
+- Dark background + neon accent color uniform look
+- Abstract AI brain / neural network, connected-dots imagery
+- "Powered by AI" badges, sparkle icons, or any AI-signaling decoration
+- Centered hero with chat input floating over a gradient
+- Card grids of 3+ identical cards to present features
+- Spring physics, elastic easing, parallax, scroll-triggered reveals on content
+- Any animation longer than 400ms
+
+Exceptions (explicitly allowed):
+- Custom cursor (bronze dot with spring physics, gold on input, ghost trail) — disabled under reduced-motion and touch
+- Living Canvas (Canvas 2D ambient background, spring mouse attraction, 30fps) — disabled under reduced-motion
+- `hoverFine` Tailwind variant gates all hover states behind `@media (hover: hover) and (pointer: fine)`
+
+### The typography rule (binding)
+
+- User reads it → Newsreader serif
+- User operates it → Geist sans-serif
+- ID, timestamp, code → JetBrains Mono
+- Never the same font family for a headline and a button. Ever.
+
+### The color discipline (binding)
+
+Five colors. Each with exactly one role. No additions.
+
+- `#8B5E3C` warm bronze — brand, buttons, focus rings, icons, custom cursor dot
+- `#C49A6C` warm gold — accent truth, "She knows." tagline, citation card hover ring
+- `#B5533C` terracotta — event timeline rail and markers only. Nowhere else.
+- `#C77B7B` dusty rose — error states only
+- `#F4EFE6` parchment — page background, surfaces (warm off-white)
+
+If you want to add a color, use whitespace instead.
+If you want to add a gradient, use flat color instead.
+If you want to add a visual effect, remove it.
+
+### The motion rule (binding)
+
+Motion tells the user something changed. It does not delight them.
+
+Allowed: opacity fade, border-color change, shadow shift on hover, marker scale(1.17), `--ease-spring` for cursor and card micro-interactions only (NOT content reveal)
+
+Banned: spring/elastic for content reveal, parallax, scroll-jacking
+
+### The layout rule (binding)
+
+- Single centered reading column, max 720px
+- 60%+ of screen must be content area, not chrome
+- Left sidebar 240px navigation only
+- Right sidebar for citation drill-down only
+- Never more than 2 columns. If you need 3, redesign the hierarchy.
+
+### The test (run before shipping any screen)
+
+1. Could this be mistaken for a different AI product? → redesign
+2. Does it look like a Figma SaaS template? → redesign
+3. Would it feel at home in a design magazine? → keep going
+4. Does typography do most of the visual work? → correct direction
+5. Is there a gradient anywhere? → remove it
+
+---
+
+## 3. Product Pillars (How every screen should feel)
+
+Every design decision should serve at least one pillar. These are not marketing bullets — they are the voice of the product.
+
+### 1. Receipts always.
+
+No claim without a citation. The UI makes citations feel like a feature, not a footnote.
+
+**Sounds like:** "According to a Jira ticket in the KAFKA project from late March…" followed by clickable cards you can verify.
+
+**Never sounds like:** "Based on my analysis of your data…" or "Here are some relevant sources:" with buried links.
+
+**Good:** Citation strip appears after reveal completes — one card per source, monospace IDs, Inter metadata. Click opens drill-down with full chunk text.
+
+**Bad:** Inline `[1][2]` superscripts, sparkle icons on sources, or a "Sources (3)" accordion hidden below the fold.
+
+### 2. The story, not the snippets.
+
+Event-mode answers feel like reading a log, not a search results page.
+
+**Sounds like:** Prose summary, then a terracotta timeline with timestamps and source labels — only when `from_timeline === true`.
+
+**Never sounds like:** "Here are the top 5 results for your query" or ranked cards with relevance scores front and center.
+
+**Good:** "Between 02:14 and 02:41 UTC, three changes touched the auth path…" with a vertical rail of moments below.
+
+**Bad:** A grid of identical citation cards pretending to be a timeline, or terracotta chrome on fallback `sources[:5]` rows.
+
+### 3. Quiet under pressure.
+
+Calm typography, warm palette, no anxious motion. The tool lowers the user's cortisol, not raises it.
+
+**Sounds like:** Sentence-by-sentence reveal at 45ms — once per session on the first turn only. Parchment surfaces. Paper shadows, not floating glass cards.
+
+**Never sounds like:** Pulsing "AI is thinking" orbs, elastic bounce animations, or a spinner that looks like it's panicking.
+
+**Good:** Skeleton lines breathing in warm taupe. StreamingCursor blink at the reveal edge — terminal sharp, not breathing fade.
+
+**Bad:** Full-screen loading overlay, parallax scroll, or motion longer than 400ms.
+
+### 4. The system is honest about what it sees.
+
+Empty results and permission boundaries surfaced, never hidden. (Low-confidence score UI deferred to v1.1 — see decision #7.)
+
+**Sounds like:** "I couldn't find a clear record of that — it might be outside what I have access to." No citation strip. No apology theater.
+
+**Never sounds like:** "I don't have enough information to answer confidently" with an empty sources widget, or fabricated citations.
+
+**Good:** Case A silence when `total === 0` and uncertainty anchors match. Case B muted notice only for defensive ungrounded prose.
+
+**Bad:** "0 sources found" label, dashed placeholder strip, or hiding RBAC boundaries behind generic errors.
+
+---
+
+### Scope (v1)
 
 - Chat interface for factual and event-mode queries
 - Prose answers with citation strip + drill-down (from `sources[]` in `/ask` response)
@@ -49,7 +241,7 @@ Aletheia's backend reconstructs company history from **Slack, Jira, and GitHub**
 - Desktop-first, responsive down to 768px
 - Cosmetic answer reveal (sentence/paragraph pacing, §5.2) on sync `/ask` responses
 
-### 1.2 Explicitly out of scope (v1)
+### Explicitly out of scope (v1)
 
 - Admin/setup wizard UI (LangGraph 6-phase setup → separate doc)
 - Multi-tenant org switcher
@@ -59,12 +251,12 @@ Aletheia's backend reconstructs company history from **Slack, Jira, and GitHub**
 - Real-time collaborative chat
 - SSE / server-sent streaming (v1.1 — see §5.2, §11.6)
 
-### 1.3 Non-goals (deliberate)
+### Design choices (deliberate)
 
-- We do **not** try to feel like ChatGPT/Slack/Discord. Aletheia is an instrument, not a chat app.
-- We do **not** add onboarding theatrics, mascots, parallax, scroll-jacking, or decorative motion. We **do** invest in reading-time craft: sentence-by-sentence answer reveal, calm entrance fades on the empty state, and intentional hover depth on citations and timeline rows — motion that signals quality without raising cognitive load.
-- We do **not** show generative suggestions the system can't ground in a citation. Follow-up chips are **v1.1** at earliest (see §5.2).
-- We do **not** use global custom cursors, magnetic buttons, or hover trails. System default pointer everywhere; `cursor: pointer` on interactive receipts per §8.7.
+- **Aletheia is an instrument, not a conversation partner.** It answers; it doesn't chat. No bubbles, no typing indicators from a persona, no "How can I help you today?" The layout is a document column, not a messenger thread.
+- **Motion earns its place or it doesn't run.** We invest in reading-time craft: sentence-by-sentence answer reveal, calm entrance fades on the empty state, intentional hover depth on citations and timeline rows. We refuse onboarding theatrics, mascots, parallax, scroll-jacking, or decorative motion that raises cognitive load.
+- **No suggestions without receipts.** Follow-up chips are **v1.1** at earliest (see §5.2). The UI will not offer prompts the system cannot ground in a citation.
+- **System default pointer everywhere.** No global custom cursors, magnetic buttons, or hover trails. `cursor: pointer` on interactive receipts per §8.7 — and nowhere else that fights the instrument posture.
 
 ---
 
@@ -96,18 +288,9 @@ Context: 30 seconds to "get" the product. Needs to immediately see the citation 
 
 ---
 
-## 3. Product Pillars (How every screen should feel)
-
-Every design decision should serve at least one:
-
-1. **Receipts always.** No claim without a citation. The UI makes citations feel like a feature, not a footnote.
-2. **The story, not the snippets.** Event-mode answers feel like reading a log, not a search results page.
-3. **Quiet under pressure.** Calm typography, warm palette, no anxious motion. The tool lowers the user's cortisol, not raises it.
-4. **The system is honest about what it sees.** Empty results and permission boundaries surfaced, never hidden. (Low-confidence score UI deferred to v1.1 — see decision #7.)
-
----
-
 ## 4. Information Architecture
+
+One route (`/chat`), one active thread, two optional sidebars. The layout prioritizes the reading column — rails exist for navigation and citation drill-down, not to frame a dashboard.
 
 ### 4.1 Route map
 
@@ -166,29 +349,31 @@ No `/sources` or `/sources/:connectorId` routes in v1 (decision #8).
 
 ### 5.1 Empty / new conversation state
 
-**Purpose:** orient the user, suggest the kinds of questions Aletheia can answer.
+This is the first thing a new engineer sees. It should feel like opening a blank notebook — not a dashboard. The wordmark is the only decoration. The input is waiting, not demanding. There is nothing here that isn't earning its place. A Living Canvas runs behind everything as the ambient visual metaphor.
 
 **Layout:**
 
 - Centered, max-width 600px, vertically **38vh** from top (editorial air — not rigid 1/3)
-- Brand mark `Aletheia` in Newsreader serif, **40px** (`--text-2xl`), deep forest green, letter-spacing **-0.02em**
-- Tagline below in Inter, 16px, warm grey: *"Company knowledge, unconcealed."*
-- Input field, 600px wide, parchment background, 1px warm taupe border, 56px tall, **Inter 16px** (UI chrome — not Newsreader); focused state: border → deep green + 1px inset shadow (paper pressed — no outer glow). Input attributes: `autocomplete="off" name="query" inputmode="text" type="text"`
-- Below input: 3 example prompts as quiet chips (parchment surface, taupe border, 14px Inter, warm grey text):
-  - "What happened with the checkout deploy on Tuesday?"
-  - "Who decided we'd move off Datadog?"
-  - "Show me every thread that referenced JIRA-1234."
+- Brand mark `Aletheia` in Newsreader serif, **`clamp(96px, 12vw, 144px)`** (`--text-hero`), bronze `--brand`, letter-spacing **-0.02em**
+- Heading below wordmark in 20px Newsreader italic: *"Ask Aletheia"*
+- Sub-heading in 14px Newsreader italic, warm gold `--accent-truth`: *"She knows."*
+- Input field, 600px wide, parchment background, 1px warm taupe border, 56px tall, **Geist 16px** (UI chrome); **12px radius** (per mixed radius system §8.4); focused state: border → bronze `--brand` + inset shadow + `translateY(-2px)` lift (paper pressed — no outer glow). Input attributes: `autocomplete="off" name="query" inputmode="text" type="text"`; placeholder: "Ask Aletheia..."
+- Below input: 3 example prompts as quiet chips (parchment surface, taupe border, 14px Geist, warm grey text):
+  - "auth service is down, what changed in the last 6 hours"
+  - "who approved the rate limit change on JIRA-2847"
+  - "every thread mentioning the kafka migration, go"
 
 **Entrance (on mount):**
 
-- Staggered opacity fade only (`--dur-medium`, `--ease`): wordmark → tagline (+60ms) → input (+120ms) → chips (+180ms)
-- No translate/slide. Disabled under `prefers-reduced-motion` (all elements visible immediately).
+- Staggered sequence: 0ms canvas (always alive) → 300ms wordmark name (`translateY(16px→0)`, 400ms ease-out) → 700ms "Ask Aletheia" heading → 900ms input → 1100ms "She knows." (gold, italic) → 1250-1450ms chips
+- Disabled under `prefers-reduced-motion` (all elements visible immediately).
 
 **Interaction:**
 
 - Clicking a chip pre-fills the input but does not submit. User can edit then send.
 - Pressing `/` or `Cmd+K` anywhere focuses the input.
 - Pressing `Enter` submits. `Shift+Enter` newline.
+- Custom cursor enters input area: dot scales + turns gold, trail activates
 
 **What is NOT here:** no feature tour, no "watch a video," no animated illustration, no scroll-triggered section reveals.
 
@@ -196,7 +381,7 @@ No `/sources` or `/sources/:connectorId` routes in v1 (decision #8).
 
 ### 5.2 Conversation / answer surface (the main screen)
 
-This is the screen the user spends 95% of their time on. Treat it like a document.
+This is where incidents get reconstructed. Not a chat thread — a document that grows downward. Each turn is a question in serif italic, then an answer that reveals like someone typing the report in real time. Citations land below like receipts on a desk. The column is 720px wide because that is how wide good prose should be.
 
 **Multi-turn layout:** All Q&A turns in the active thread stack vertically in the main column inside a single scrollable region. Newest turn at the bottom; auto-scroll to the latest turn after each successful `/ask`. Clicking a turn in the left rail scrolls that turn into view (smooth scroll; instant when `prefers-reduced-motion`) — **does not re-run cosmetic reveal** (§5.2). No loading state on rail jump — turns are already rendered client-side.
 
@@ -224,12 +409,15 @@ const hasReconstructedTimeline = (r: AskResponse) =>
   parse or inject bracket [n] superscript chips. Do not change the system prompt.
   Preserve paragraph breaks: split on `\n\n` into separate `<p>` elements, or use
   a single block with `white-space: pre-wrap` — do not collapse newlines.
+  Paragraph spacing: 24px between `<p>` elements. Apply `text-wrap: pretty`.
 
-[muted notice — Case B only: "No sources retrieved for this answer." Inter 14px secondary]
+[muted notice — Case B only: "No sources retrieved for this answer." Geist 14px secondary]
 
 [separator — 16px; omit when total === 0]
 
-[citation strip — Case C only: total ≥ 1; horizontal scroll if >4, 14px Inter]
+[citation strip — Case C only: total ≥ 1; horizontal scroll if >4, 14px Geist; no "Sources" label heading — strip only]
+
+[separator — 32px; only when hasReconstructedTimeline(response)]
 
 [separator — 32px; only when hasReconstructedTimeline(response)]
 
@@ -237,7 +425,7 @@ const hasReconstructedTimeline = (r: AskResponse) =>
 
 [separator — 32px]
 
-[suggested follow-ups — v1.1 only; omit in v1 to satisfy §1.3]
+[suggested follow-ups — v1.1 only; omit in v1 to satisfy Design choices (deliberate)]
 ```
 
 **Answer delivery (v1 vs v1.1):**
@@ -332,6 +520,8 @@ Retrieval surfaced receipts; show them even when the answer says the chunks do n
 
 ### 5.3 Event-mode answer (the X-factor view)
 
+When the event graph is real, this screen should make an interviewer stop scrolling. Terracotta rail, monospace timestamps, prose bodies — it reads like an incident log someone already assembled for you. Not because we slapped an "AI timeline" badge on search results, but because `from_timeline === true` on at least one row. That is the X-factor view.
+
 Event-mode UI applies **only when `hasReconstructedTimeline(response)`** — at least one `timeline[]` row with `from_timeline === true`. This flag is set only by `events/reconstructor.py` when documents are fetched via Neo4j `PART_OF` edges on real Event nodes.
 
 **Why not `timeline.length > 0` alone:** `retrieval/pipeline.py` falls back to `sources[:5]` when no event graph exists. Those rows lack `from_timeline` and must **not** trigger terracotta chrome.
@@ -366,11 +556,13 @@ Render prose answer + citation strip per §5.2 (Case C if `total ≥ 1`; Cases A
 │
 ●  06.04.26 · 14:22 UTC   slack · #incidents
 │  Body from timeline entry — **required** join to `sources[]` by `chunk_id` for display text
-│  [MessageSquare — opens citation drill-down]
+│  Whole row is clickable — opens citation drill-down
 │
 ●  06.04.26 · 14:31 UTC   jira · JIRA-1834
 │  …
 ```
+
+**No "View source" link** in timeline rows — the entire row is the affordance.
 
 **Timeline entry fields** (from `events/reconstructor.py`, enriched with `text` when merged in pipeline):
 
@@ -394,18 +586,17 @@ Render prose answer + citation strip per §5.2 (Case C if `total ≥ 1`; Cases A
 
 **Below the timeline:**
 
+- **Connection Graph panel:** SVG, 12-20 nodes, force-directed layout. Node shapes: circles (Slack), squares (Jira), diamonds (GitHub). Bronze nodes = cited, warm grey = supporting. Hover highlights node + edges + corresponding citation card. Max 400px wide, within 720px column. Only shown when `hasReconstructedTimeline(response)`. Disabled under `prefers-reduced-motion` (static layout).
 - Follow-up chips — **v1.1** (omit in v1)
 - "Export timeline" — placeholder only, not implemented in v1
 
 **Factual / general routes, or event route without reconstructed timeline:** §5.2 only — no event chrome.
 
-**Why this matters:** an interviewer scrolling for 10 seconds should see "oh, this is a *reconstruction*, not a chatbot" — but only when `hasReconstructedTimeline(response)`.
-
 ---
 
 ### 5.4 Citation card (component)
 
-The most important small component in the product. Every answer's credibility lives here.
+Every claim in the answer lives or dies here. A citation card is not a footnote — it is a receipt you can pick up, read, and open in Jira. Compact in the strip; full chunk text in the sidebar. If this component feels cheap, the whole product feels like RAG-with-citations in a coat.
 
 **Compact form (inline strip below answer):**
 
@@ -418,10 +609,10 @@ The most important small component in the product. Every answer's credibility li
 ```
 
 - 280px wide, auto height, parchment surface `#FAF7F0`, 1px taupe border, **6px radius** (matches §8.4 cards)
-- Source-type icon (Lucide): `Ticket` (jira), `MessageSquare` (slack), `GitBranch` (github) — 16px, deep green
-- ID line: 14px JetBrains Mono, deep green, bold — parse ticket key from `text` (e.g. `[KAFKA-1234]`) or use `source_doc_id`
-- Title line: 14px Inter, near-black, max 2 lines — first line of `text` truncated (after ID prefix if present)
-- Metadata line: 12px Inter, warm grey — `source_scope_name`, format `created_at` when present on `sources[]`
+- Source-type icon (Lucide): `Ticket` (jira), `MessageSquare` (slack), `GitBranch` (github) — 16px, bronze `--brand`
+- ID line: 14px JetBrains Mono, bronze `--brand`, bold — parse ticket key from `text` (e.g. `[KAFKA-1234]`) or use `source_doc_id`
+- Title line: 14px Geist, near-black, max **2 lines** — first line of `text` truncated (after ID prefix if present); `-webkit-line-clamp: 2`
+- Metadata line: 12px Geist, warm grey — `source_scope_name`, format `created_at` when present on `sources[]`
 - **No `metadata` fields in v1** (status, pr_number, etc. not in API — parse `Status:` from Jira chunk text only if needed for display)
 - **No low-confidence border in v1** — score shown in drill-down only; calibrated threshold UI is v1.1
 
@@ -433,6 +624,8 @@ The most important small component in the product. Every answer's credibility li
 ---
 
 ### 5.5 Source drill-down (right sidebar — citation view)
+
+One click from answer to proof. Jira and GitHub links where we can construct them; honest silence for Slack in v1. The sidebar replaces the health block — no tabs, no stacked overlays. Verification should feel faster than opening six browser tabs.
 
 **Panel behavior (decision #4):** One right sidebar panel, two modes:
 
@@ -459,11 +652,11 @@ When expanded to citation detail, panel width 320px → 480px.
 
 **v1.1:** `GET /chunks/:id` for richer format and `highlighted_span`; Qdrant `metadata` on payload if schema approved.
 
-**Why this matters:** users verify citations in one click. Jira/GitHub links where constructible; honest omission for Slack.
-
 ---
 
 ### 5.6 Left rail — single active conversation
+
+The left rail is turn history for the current incident thread — not a conversation inbox. During a 2am page, you need to jump back to an earlier question without re-running retrieval. One active thread, client-local, resets on refresh. No fake multi-conversation chrome in v1.
 
 **v1 (decision #10):** Client-local **single active thread** — not a multi-conversation history list.
 
@@ -473,13 +666,15 @@ When expanded to citation detail, panel width 320px → 480px.
 - **On page refresh:** rail resets to empty / new conversation; server-side Postgres threads remain but are not listed
 - `GET /conversations` is **v1.1** — do not build a conversation list UI in v1
 
-**Layout:**
+**Layout — overlay-only at all breakpoints:**
 
-- 240px wide, parchment surface, 1px right border in warm taupe
+- Triggered by `Cmd+\` or left-edge hover zone (48px detection strip)
+- **Shadcn Dialog** sheet from left, 280px wide, parchment surface
 - Top: `+ New conversation` — clears client thread, omits `conversation_id` on next `/ask`
-- Below: scrollable **turn list** for the current thread only (user question truncated ~40 chars + timestamp per turn). Clicking a turn scrolls the main column to that turn (§5.2).
+- Below: scrollable **turn list** for the current thread only (user question truncated ~40 chars + turn timestamp). Clicking a turn scrolls the main column to that turn (§5.2).
 - No grouping headers ("Today / Yesterday") — single thread only
-- Collapsed icon rail (56px): `+` and active-thread indicator
+- Active turn: 2px bronze `--brand` left border stripe
+- `Cmd+\` or click outside dismisses
 
 **Server:** Postgres stores messages per `conversation_id` for multi-turn context (8-turn window). Frontend does not hydrate history from server on load.
 
@@ -487,57 +682,75 @@ When expanded to citation detail, panel width 320px → 480px.
 
 ### 5.7 Right sidebar — data sources health (default panel)
 
-**v1 (decision #6):** One honest health block — not three rows that mirror the same `/health` signal.
+The right sidebar default shows three connector rows with one shared signal. Visual differentiation without per-connector precision we don't have yet. Honest: all three reflect the same `/health` aggregate today; real per-connector status comes in v1.1 via `GET /sources/status`.
 
 **Connectors in scope:** Slack, Jira, GitHub only.
 
 **Data sources:**
 
 - `GET /health` — overall status and `checks.documents`
-- Optional: `last_ingested_at` from Postgres `settings` when backend exposes it (not in v1 API today — omit timestamp line until available)
+- v1.1: `GET /sources/status` for real per-connector status with sync times and errors
 
-**Default panel content:**
+**Default panel content — three connector rows:**
 
 ```
 DATA SOURCES                         [⌃]
 
-●  Slack · Jira · GitHub
-   Documents ingested · system healthy
+●  Slack
+   system healthy
+
+●  Jira
+   system healthy
+
+●  GitHub
+   system healthy
 ```
+
+Each row: source-type Lucide icon (Slack=MessageSquare, Jira=Ticket, GitHub=GitBranch) + connector name + 10px status dot + status text below.
 
 When `/health` returns 503 or `documents: empty`:
 
 ```
-○  Slack · Jira · GitHub
-   Awaiting data — run setup / ingestion
+○  Slack
+   awaiting data
+
+○  Jira
+   awaiting data
+
+○  GitHub
+   awaiting data
 ```
 
-**Status dot semantics:**
+**Status dot semantics (shared signal — all three rows reflect the same `/health` response):**
 
-- Filled deep green ● — `status: healthy` and `documents: ok`
+- Filled bronze ● — `status: healthy` and `documents: ok`
 - Empty taupe ○ — `documents: empty` or unhealthy
 - Dusty rose ⚠ — `/health` request failed
 
 **Interaction:** Informational only in v1 — **no navigation**, no `/sources/:connectorId` (decision #8).
 
-**v1.1:** Per-connector rows from `GET /sources/status` with sync times and errors.
-
-**Why this matters:** demo viewers see the system is alive without fake per-connector precision.
+**v1.1:** Per-connector rows from `GET /sources/status` — real sync times and per-connector errors replace the shared signal.
 
 ---
 
-### 5.8 Top bar
+### 5.8 Floating header (replaces Top bar)
 
-- Height: 48px, parchment surface, 1px bottom border in warm taupe
-- Left: `Aletheia` wordmark, 18px Newsreader, deep green. Clicking returns to `/chat`.
+No permanent top bar. A floating header appears on scroll via an IntersectionObserver sentinel — hairline border fades in, transparent background. Wordmark floats left; utilities float right. Nothing competes with the reading column.
+
+- Height: auto, padding 12px 24px; no permanent background or border
+- On scroll: 1px bottom border in warm taupe fades in (`opacity 0→1`, `--dur-quick`)
+- Left: `Aletheia` wordmark, 18px Newsreader, bronze `--brand`. Clicking returns to `/chat`.
 - Right cluster (right-aligned, 16px gap):
-  - User switcher (demo mode only, see §5.9)
+  - User switcher (demo mode only, see §5.9) — **shadcn DropdownMenu** trigger, minimal text
   - Theme toggle (Sun / Moon Lucide icons), 20px, warm grey
-  - User avatar + name, 14px Inter — display `user_id` from JWT `sub` in v1
+  - User avatar (28px circle, parchment bg, bronze text, initials) — **new Avatar component**
+- No height reserved when scrolled to top — content starts at viewport edge
 
 ---
 
 ### 5.9 User switcher (demo mode)
+
+The RBAC demo lives here: switch between three users and watch what disappears. Instant, not "let me log out and back in." Behind `VITE_DEMO_MODE=true` only — must not ship in production builds (§11.2). This is how an evaluator sees permission mirroring in thirty seconds.
 
 **Behind a feature flag** (`VITE_DEMO_MODE=true` on frontend; backend `DEMO_MODE=true` enables shorter context windows). **Must not ship in production builds** — see §11.2 security rules.
 
@@ -630,10 +843,11 @@ For each major surface, the following states must be designed and built:
 --border:         #D9D0BE;  /* warm taupe */
 --border-strong:  #B8AC95;  /* darker taupe */
 
---brand:          #1F4A3D;  /* deep forest green */
---brand-hover:    #163528;  /* darker green */
---accent-amber:   #A67520;  /* aged brass — text-safe contrast */
---accent-amber-bg:#F5E6B8;  /* highlight wash, used at 60% opacity */
+--brand:          #8B5E3C;  /* warm bronze */
+--brand-hover:    #6D4930;  /* darker bronze */
+--brand-soft:     rgba(139, 94, 60, 0.08);  /* subtle bronze wash for hover states */
+--accent-truth:   #C49A6C;  /* warm gold — "She knows.", citation hover */
+--accent-truth-bg:rgba(196, 154, 108, 0.10); /* gold wash */
 --accent-terra:   #B5533C;  /* terracotta — timeline only */
 --warn-rose:      #C77B7B;  /* errors, v1.1 low-confidence */
 ```
@@ -641,7 +855,7 @@ For each major surface, the following states must be designed and built:
 **Dark mode sets `color-scheme: dark` on `<html>` element. Additionally, `<meta name="theme-color">` updates on theme toggle — dark: `#1A1612`, light: `#F4EFE6`.**
 
 ```css
---bg-page:        #161C1A;  /* deep ink with green undertone */
+--bg-page:        #161C1A;  /* deep ink */
 --bg-surface:     #1E2522;  /* lifted card */
 --bg-surface-2:   #28302C;  /* hover */
 --text-primary:   #E8E2D6;  /* warm parchment */
@@ -650,10 +864,11 @@ For each major surface, the following states must be designed and built:
 --border:         #2E3330;  /* subtle */
 --border-strong:  #424842;
 
---brand:          #7FA896;  /* sage — brand lifted for dark */
---brand-hover:    #9BC4B0;  /* lighter sage */
---accent-amber:   #E8B96B;  /* brass lamp on dark */
---accent-amber-bg:#E8B96B;  /* highlight wash at 15% opacity */
+--brand:          #C49A6C;  /* bronze lifted for dark */
+--brand-hover:    #D4AA7D;  /* lighter bronze */
+--brand-soft:     rgba(196, 154, 108, 0.10);
+--accent-truth:   #E8B96B;  /* gold lamp on dark */
+--accent-truth-bg:rgba(232, 185, 107, 0.12);
 --accent-terra:   #D67E5C;  /* warmed terracotta */
 --warn-rose:      #C99090;  /* muted rose */
 ```
@@ -664,24 +879,25 @@ For each major surface, the following states must be designed and built:
 
 | Family | Role | Use for | Never use for |
 |---|---|---|---|
-| **Newsreader** (serif) | Document voice | Answer body, user questions in the thread, event timeline row bodies, drill-down chunk prose, empty-state hero wordmark | Buttons, labels, sidebar, citation card chrome, metadata, inputs, toasts, nav |
-| **Inter** (sans) | UI chrome | Top bar, sidebars, buttons, inputs, chips, citation strip card titles/metadata, tooltips, errors, health block | Long-form answer paragraphs |
+| **Newsreader** (serif) | Document voice | Answer body, user questions in the thread, event timeline row bodies, drill-down chunk prose, empty-state hero wordmark, "She knows." | Buttons, labels, sidebar chrome, metadata, inputs, toasts, nav |
+| **Geist** (sans) | UI chrome | Floating header, sidebars, buttons, inputs, chips, citation strip card titles/metadata, tooltips, errors, health block | Long-form answer paragraphs |
 | **JetBrains Mono** | Machine text | Ticket IDs, PR numbers, timestamps, scores, status lines, `user_id` | Body prose, button labels |
 
 **The boundary rule:** If the user *reads it as a document*, Newsreader. If the user *operates the instrument*, Inter. If it's an *identifier or timestamp*, JetBrains Mono. When unsure, default to Inter — serif on chrome reads ornamental and hurts scanability. `text-wrap: balance` is applied to all heading elements to prevent widows at narrow breakpoints.
 
 ```css
 --font-serif:    'Newsreader', Georgia, serif;
---font-sans:     'Inter', system-ui, sans-serif;
+--font-sans:     'Geist', system-ui, sans-serif;
 --font-mono:     'JetBrains Mono', 'SF Mono', monospace;
 
 /* Type scale */
---text-xs:   12px / 1.5;   /* metadata, timestamps — Inter or JetBrains Mono */
---text-sm:   14px / 1.5;   /* UI chrome — Inter */
+--text-xs:   12px / 1.5;   /* metadata, timestamps — Geist or JetBrains Mono */
+--text-sm:   14px / 1.5;   /* UI chrome — Geist */
 --text-base: 17px / 1.65;  /* answer body — Newsreader only */
 --text-lg:   20px / 1.45;  /* user questions in thread — Newsreader italic */
---text-xl:   28px / 1.3;   /* page title — Newsreader (hero) or Inter (panel headers) */
---text-2xl:  40px / 1.2;   /* empty-state brand — Newsreader only */
+--text-xl:   28px / 1.3;   /* page title — Newsreader (hero) or Geist (panel headers) */
+--text-2xl:  40px / 1.2;   /* secondary display — Newsreader only */
+--text-hero: clamp(96px, 12vw, 144px) / 1.0; /* empty-state wordmark — Newsreader only */
 
 /* Weights */
 /* Newsreader: 400 regular, 500 medium, 600 semibold */
@@ -695,23 +911,26 @@ For each major surface, the following states must be designed and built:
 
 | Surface | Font |
 |---|---|
-| Empty-state `Aletheia` wordmark | Newsreader **40px** (`--text-2xl`) |
-| Empty-state tagline, example chips | Inter 14–16px |
-| Chat input, submit button, `+ New conversation` | Inter |
+| Empty-state `Aletheia` wordmark | Newsreader **`clamp(96px, 12vw, 144px)`** (`--text-hero`) |
+| Empty-state "Ask Aletheia" heading | Newsreader 20px italic |
+| Empty-state "She knows." | Newsreader 14px italic, `--accent-truth` |
+| Empty-state example chips | Geist 14px |
+| Chat input, submit button, `+ New conversation` | Geist |
 | User question in thread | Newsreader **20px** italic (`--text-lg`) |
 | `response.answer` body | Newsreader 17px regular |
-| Citation strip — card title + metadata | Inter 14px / 12px |
+| Citation strip — card title + metadata | Geist 14px / 12px |
 | Citation strip — ticket/PR ID line | JetBrains Mono 14px |
 | Timeline timestamp + source label | JetBrains Mono 13px |
 | Timeline event body text | Newsreader 16px |
-| Right sidebar — headers, health copy | Inter |
+| Right sidebar — headers, health rows | Geist |
 | Right sidebar — drill-down chunk prose | Newsreader 17px |
-| Top bar user name, theme toggle | Inter |
+| Floating header wordmark | Newsreader 18px |
+| Header utilities, theme toggle | Geist |
 
 **Usage rules (must follow):**
 
-- Answer body, user questions, timeline bodies, cited chunk text: **Newsreader**
-- All UI chrome (buttons, labels, sidebars, citation card labels, inputs): **Inter**
+- Answer body, user questions, timeline bodies, cited chunk text, "She knows.": **Newsreader**
+- All UI chrome (buttons, labels, sidebars, citation card labels, inputs): **Geist**
 - All IDs, timestamps, status text: **JetBrains Mono**
 - Brand wordmark and empty-state hero only: **Newsreader at display sizes (28px+)**
 
@@ -725,9 +944,13 @@ For each major surface, the following states must be designed and built:
 
 ### 8.4 Radii
 
-- Inputs, cards, buttons: **6px**
-- Larger surfaces (modals, panels): **8px**
-- Pills/chips: **999px (full)**
+Mixed radius system — each surface type has its own rule. This creates visual hierarchy without arbitrary variation.
+
+- **Cards** (citation cards, turn items, health rows): **6px**
+- **Inputs** (chat input, search fields): **12px** — slightly rounder, signals interactivity
+- **Panels** (right sidebar, left rail overlay): **8px**
+- **Pills/chips** (example prompts, entity chips, badges): **999px (full)**
+- **Buttons**: primary = **6px**, ghost = **6px**
 
 ### 8.5 Shadows
 
@@ -743,20 +966,42 @@ Minimal. The aesthetic is paper, not floating cards.
 
 ```css
 --ease-out:      cubic-bezier(0.16, 1, 0.3, 1);
+--ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);  /* micro-interactions only: cursor, card hover */
 --dur-instant:   80ms;   /* hover bg color */
 --dur-quick:     200ms;  /* citations fade, sidebar slide */
 --dur-medium:    320ms;  /* page transition */
+--dur-reveal:    45ms;   /* sentence/paragraph reveal pacing */
+
+--stagger-wordmark:   300ms;  /* empty-state entrance */
+--stagger-heading:   700ms;
+--stagger-input:      900ms;
+--stagger-sub:        1100ms;
+--stagger-chips:      1250ms;
 ```
 
 **Rules:**
 
-- **Allowed:** opacity fade, border-color, background wash, box-shadow, timeline marker scale(1.17), inset focus shadow on inputs
+- **Allowed:** opacity fade, border-color, background wash, box-shadow, timeline marker scale(1.17), inset focus shadow on inputs, `--ease-spring` for custom cursor and citation card hover only
 - **`transition: all` is banned.** Every transition explicitly lists only the properties it animates.
-- No spring physics
-- No scale transforms on hover (color/border/shadow shift only)
-- No parallax, no scroll-jacking, no viewport-triggered section reveals
-- All motion disabled under `prefers-reduced-motion`
-- All hover states are gated behind `@media (hover: hover) and (pointer: fine)` to prevent sticky-hover on touch devices
+- **No spring/elastic for content reveal** — sentence/paragraph reveal uses `--ease-out` pacing
+- **No scale transforms on hover** for cards (color/border/shadow shift only) — exception: citation card uses `scale(0.98→1.0)` via `--ease-spring` per DESIGN.md §6
+- **No parallax, no scroll-jacking, no viewport-triggered section reveals**
+- **All motion disabled under `prefers-reduced-motion`** — Living Canvas, cursor trail, skeleton pulse, turn entrance, answer reveal, streaming cursor
+- **All hover states gated behind `hoverFine` Tailwind variant** — maps to `@media (hover: hover) and (pointer: fine)`
+
+**Custom cursor motion:**
+
+- `motion` library `useSpring` for cursor position interpolation: `{ stiffness: 100, damping: 10 }`
+- 8px bronze dot → 14px ring on `[data-cursor="hover"]`; gold on `[data-cursor="typing"]`
+- Trail: 2-3 ghost dots with delayed spring values, `opacity` fade 300ms
+- Disabled on touch devices (`pointer: coarse`) and `prefers-reduced-motion: reduce`
+
+**Living Canvas motion:**
+
+- `requestAnimationFrame` with 30fps throttle
+- Battery-aware: `navigator.getBattery()` → reduce to 15fps on low battery
+- Mouse attraction: spring-based, `stiffness: 50, damping: 5`
+- Disabled under `prefers-reduced-motion: reduce` (static nodes)
 
 **Named animations:**
 
@@ -785,19 +1030,26 @@ Both animations are disabled under `prefers-reduced-motion: reduce`:
 
 ### 8.7 Interaction depth
 
-Hover and focus polish without scale or custom cursors. All transitions use `--dur-instant` or `--dur-quick` and `--ease-out`.
+Hover and focus polish with custom cursor. All transitions use `--dur-instant` or `--dur-quick` and `--ease-out` (or `--ease-spring` for micro-interactions). All hover states gated behind `hoverFine` variant (`@media (hover: hover) and (pointer: fine)`).
+
+**Custom cursor:**
+- 8px bronze `--brand` dot, `position: fixed`, `z-index: var(--z-tooltip)`, `mix-blend-mode: difference`
+- On `[data-cursor="hover"]`: scale to 14px ring, `--ease-spring`
+- On `[data-cursor="typing"]`: 10px, gold `--accent-truth`
+- Trail: 2-3 ghost dots, 300ms fade
+- Disabled on touch (`pointer: coarse`) and `prefers-reduced-motion: reduce`
 
 | Element | Default | Hover | Active / selected |
 |---|---|---|---|
-| Citation card | taupe border, `--shadow-sm` | deep green border, `--shadow-md`, amber wash at 8% opacity | deep green border 2px, amber wash 12%, sidebar showing detail |
-| Timeline row | transparent | `--accent-amber-bg` at 60% opacity, marker 12→14px | same as hover |
-| Example chips | parchment + taupe border | amber wash | — |
-| Button primary | green fill | `--brand-hover` | `transform: scale(0.97)` + 1px inset shadow |
-| Button secondary | green outline | darker border + `--bg-surface-2` wash | `transform: scale(0.97)` + inset shadow |
-| Sidebar turn link | text only | `--bg-surface-2` wash | 2px deep green left border |
-| Chat input | taupe border | — | green border + 1px inset shadow (§5.1) |
+| Citation card | taupe border, `--shadow-sm` | bronze border, `--shadow-md`, `--accent-truth-bg` 8% wash, `scale(0.98→1.0)` `--ease-spring`, `cursor: none` | bronze border 2px, `--accent-truth-bg` 12%, sidebar showing detail |
+| Timeline row | transparent | `--bg-surface-2` wash, marker `scale(1.17)` GPU | same as hover |
+| Example chips | parchment + taupe border | `--brand-soft` wash, text → `--text-primary` | — |
+| Button primary | bronze fill | `--brand-hover` | `scale(0.95)` + 1px inset shadow |
+| Button secondary | bronze outline | darker border + `--bg-surface-2` wash | `scale(0.95)` + inset shadow |
+| Sidebar turn link | text only | `--bg-surface-2` wash | 2px bronze `--brand` left border |
+| Chat input | taupe border | — | bronze border + inset shadow + `translateY(-2px)` lift |
 
-Focus rings (all interactives): `:focus-visible` only — 2px deep green, 2px offset — §9.3. Never `:focus` (prevents persistent ring on click).
+**Global cursor rule:** `* { cursor: none !important; }` — custom cursor handles all pointer feedback. Falls back to system cursor under reduced-motion and touch.
 
 ### 8.8 Layer stack (z-index)
 
@@ -925,16 +1177,17 @@ Mobile is **degraded, not redesigned**. The primary use case is desktop. We do n
 - **Framework:** React 18 + Vite + TypeScript (strict)
 - **Routing:** React Router 6
 - **State:** TanStack Query for server state (`/ask`, `/health`), Zustand for UI state (theme, sidebar mode, demo user JWT, active thread + `conversation_id`)
-- **Styling:** Tailwind CSS with custom theme tokens (§8.1) + CSS variables for runtime theme switching
-- **Component primitives:** Radix UI (Dialog, Tooltip, DropdownMenu, ScrollArea) — unstyled, we own visuals
+- **Styling:** Tailwind CSS with custom theme tokens (§8.1) + CSS variables for runtime theme switching + `tailwind-merge` + `clsx` for `cn()` utility
+- **Component primitives:** shadcn/ui (Dialog, DropdownMenu, Tooltip, ScrollArea, Popover) — accessible Radix-based, we own all styling. **No full shadcn pull** — cherry-pick components only.
+- **Custom cursor:** `motion` library — `useMotionValue`, `useSpring`, `useTransform` per emil-design-eng skill
 - **Answer body:** render `response.answer` as plain text — **no** `react-markdown` in v1. Preserve `\n\n` paragraph breaks (`white-space: pre-wrap` or split into `<p>` per paragraph). Avoids XSS/styling complexity. Revisit in v1.1 only if generation starts emitting markdown.
-- **Icons:** Lucide React (`Ticket`, `MessageSquare`, `GitBranch`, `Sun`, `Moon`, etc.)
-- **Fonts:** self-hosted via `@fontsource/newsreader`, `@fontsource/inter`, `@fontsource/jetbrains-mono` — load with `font-display: swap` to protect FCP (§14)
-- **Truncation:** Citation card preview text truncates at 3 lines using `-webkit-line-clamp: 3`. Single-line labels use `text-overflow: ellipsis` with `overflow: hidden`. No other truncation methods.
+- **Icons:** Lucide React (`Ticket`, `MessageSquare`, `GitBranch`, `Sun`, `Moon`, `ArrowRight`, etc.)
+- **Fonts:** self-hosted via `@fontsource/newsreader`, `@fontsource/geist`, `@fontsource/jetbrains-mono` — load with `font-display: swap` to protect FCP (§14)
+- **Truncation:** Citation card preview text truncates at 2 lines using `-webkit-line-clamp: 2`. Single-line labels use `text-overflow: ellipsis` with `overflow: hidden`. No other truncation methods.
 
 **v1:** No SSE / `EventSource` dependency. Single `fetch` + JSON parse for `/ask`.
 
-No: Framer Motion (CSS handles our motion), no shadcn full pull (cherry-pick patterns), no UI library beyond Radix primitives.
+**Custom Tailwind configuration:** `bp900` (900px left-rail breakpoint), `bp1200` (1200px right-sidebar breakpoint), `hoverFine` variant mapping to `@media (hover: hover) and (pointer: fine)`.
 
 ### 11.2 Base URL, auth & local dev
 
@@ -1206,7 +1459,7 @@ export async function ask(
 
 ### 11.9 Resolved / remaining
 
-**Resolved (see locked decisions table at top):**
+**Resolved (see locked decisions table in Appendix A):**
 
 - Citation UX → prose + strip
 - Timeline → on `/ask`; event chrome gated on `from_timeline`
@@ -1262,8 +1515,7 @@ export async function ask(
 
 - SSE streaming (v1.1)
 - Follow-up suggestion chips (v1.1 — requires grounded generation endpoint)
-- Global custom cursors, magnetic buttons, hover trails
-- Scroll-jacking, parallax, viewport-triggered section reveals
+- Scroll-jacking, parallax, viewport-triggered section reveals on content
 
 ---
 
@@ -1306,22 +1558,75 @@ export async function ask(
 - [ ] Reveal runs once per turn; scroll/rail restore does not re-animate (§5.2)
 - [ ] Unrevealed answer chunks use `aria-hidden` until visible (§9.4)
 - [ ] Right sidebar collapsed = 0px in-flow; open = 320px / 480px drill-down (§4.2)
+- [ ] Living Canvas renders at 30fps, battery-aware, disabled under reduced-motion
+- [ ] Custom cursor with spring physics, bronze dot, gold on input, ghost trail; disabled on touch + reduced-motion
+- [ ] Connection Graph panel in event mode with 12-20 SVG nodes, hover highlighting, static under reduced-motion
+- [ ] Three connector health rows with shared `/health` signal; bronze/parchment palette throughout
+- [ ] Geist font loaded with `font-display: swap`; no Inter anywhere in UI chrome
+- [ ] `hoverFine` Tailwind variant gates all hover states; `* { cursor: none }` with system fallback under reduced-motion
+- [ ] All `--ease-spring` used ONLY for cursor and card micro-interactions (not content reveal)
+- [ ] Input 12px radius, bronze arrow submit button, `translateY(-2px)` lift on focus
+- [ ] Empty state: `clamp(96px,12vw,144px)` wordmark, staggered entrance per §5.1, "She knows." in gold italic
+- [ ] Floating header appears on scroll with hairline border; no permanent top bar
+- [ ] LeftRail overlay-only (shadcn Dialog sheet), text-only turns with timestamps
+- [ ] Mixed radius system applied: cards 6px, input 12px, panels 8px, pills 999px
 
-**Stretch / v1.1:** SSE streaming; low-confidence UI; conversation list API; per-connector status.
+**Stretch / v1.1:** SSE streaming; low-confidence UI; conversation list API; per-connector status via `/sources/status`.
 
 ---
 
-## 15. Appendix — Sample answer rendering (for reference)
+## Appendix A: Locked Decisions
 
-A factual answer to *"Why did we switch from Datadog to Grafana?"* should render approximately like:
+These are the design calls we made and the reason we made them. Each row records a choice we committed to — what we built, what we deferred, and why the alternative would have cost us clarity, security, or alignment with the backend contract. Do not reopen these in implementation without an explicit PRD revision.
 
-> *Why did we switch from Datadog to Grafana?*
->
-> According to a Jira ticket in the KAFKA project from late March, the team's cost review showed Datadog's bill growing roughly 40% year-over-year against flat traffic. Maya noted in #platform-eng that Grafana Cloud offered comparable coverage for their use cases with a projected 60% cost reduction. The decision was tracked through JIRA-2104 with a six-week migration timeline.
->
-> **Citation strip:**
-> [Ticket JIRA-2104] [MessageSquare #platform-eng · mar 22] [GitBranch PR #412]
->
-> *(No bracket [1][2] in the answer body. Follow-up chips omitted in v1.)*
+### Locked implementation decisions (2026-06-26; updated 2026-06-29)
 
-Prose answer + receipt strip is the v1 heartbeat of the product.
+| # | Decision |
+|---|---|
+| 1 | **Citation UX:** Prose answer as-is + citation strip from `sources[]`. **No** bracket `[n]` inline chips — do not change `api/prompts/system.md`. |
+| 2 | **`timeline` on `/ask`:** Return on sync JSON response; no separate timeline endpoint. |
+| 3 | **`sources[]` enrichment:** Add `created_at` only. No `metadata` fields (lost at Qdrant upsert; schema change deferred). No `external_url` API field — build client-side (Jira/GitHub only). |
+| 4 | **Right sidebar:** Single panel — connector health by default; citation detail **replaces** it on click; Esc/close restores health. No tabs or **stacked in-panel overlay** (health + citation visible at once). Responsive **drawer overlay** at narrow breakpoints (§4.2, §10) is allowed. |
+| 5 | **User switcher:** Always omit `conversation_id` after switch — new server thread per user. |
+| 6 | **Connector sidebar (REVERSED 2026-06-29):** Three connector rows (Slack, Jira, GitHub) with shared `/health` aggregate signal. Per-connector real status in v1.1 via `GET /sources/status`. Honest about shared signal; visually richer. |
+| 7 | **Low-confidence UI:** Omit entirely in v1 (threshold uncalibrated). Add in v1.1 after RAGAS baseline. |
+| 8 | **`/sources/:connectorId`:** No route, no placeholder pages in v1. |
+| 9 | **External URLs:** Client-side only. Demo: hardcoded Apache Jira + `VITE_GITHUB_REPO`. Production: `JIRA_BASE_URL`, `GITHUB_REPO`, `SLACK_WORKSPACE_URL` env vars. **Slack deep links skipped in v1.** |
+| 10 | **Left rail:** Client-local **single active conversation**; overlay-only at all breakpoints (shadcn Dialog sheet); server `conversation_id` for multi-turn within session; rail resets on refresh. `GET /conversations` is v1.1. |
+| 11 | **Event chrome:** Terracotta timeline UI only when `timeline.some(e => e.from_timeline === true)` — not merely `timeline.length > 0` (pipeline may fall back to `sources[:5]` without real event graph). |
+| 12 | **Answer rendering:** Plain text only in v1 — no `react-markdown`. System prompt produces prose, not markdown. |
+| 13 | **Submit shortcut:** `Enter` submits, `Shift+Enter` newline — not `Cmd+Enter`. |
+| 14 | **Source count field:** Use `total` everywhere; it always equals `sources.length` on `/ask` responses. |
+| 15 | **Visual polish (v1, updated):** Required cosmetic answer reveal (`Intl.Segmenter` chunking, §5.2); Living Canvas ambient background; custom cursor (bronze dot, spring physics, ghost trail); Connection Graph panel below event timeline; bronze/parchment palette; Geist font; empty-state `clamp(96px,12vw,144px)` wordmark; `hoverFine` Tailwind variant gates all hover states. |
+| 16 | **Living Canvas:** Canvas 2D knowledge-graph background, 60-80 nodes, spring mouse attraction, 30fps rAF throttle, battery-aware. Visual metaphor for the product. Disabled under `prefers-reduced-motion`. |
+| 17 | **Custom cursor:** Bronze dot with `motion` library spring physics (`useMotionValue`, `useSpring`), `stiffness: 100, damping: 10`. Gold on input (`data-cursor="typing"`). 2-3 ghost trail dots. `hoverFine` gated. Disabled on touch + reduced-motion. `mix-blend-mode: difference`. |
+| 18 | **Connection Graph:** SVG panel below event timeline, 12-20 nodes, force-directed layout. Node shapes per source: circle (Slack), square (Jira), diamond (GitHub). Bronze = cited, grey = supporting. Hover highlights node + edges + citation card. Static under reduced-motion. |
+| 19 | **Font:** Geist replaces Inter for UI chrome. Newsreader + JetBrains Mono unchanged. `@fontsource/geist` with `font-display: swap`. |
+
+**Why we chose each:**
+
+1. We chose prose + citation strip over inline `[n]` chips because the system prompt already produces natural citations and changing it would break backend alignment.
+2. We chose `timeline` on the sync `/ask` response over a separate endpoint because v1 ships one request per query and a second round-trip adds latency without benefit.
+3. We chose `created_at` only on `sources[]` over `metadata` / `external_url` API fields because metadata is lost at Qdrant upsert and schema changes require an approval gate.
+4. We chose single-panel replace (health ↔ citation) over tabs or stacked overlays because two simultaneous sidebar modes split attention during verification.
+5. We chose clearing `conversation_id` on user switch over persisting the thread because RBAC demo users must never inherit another user's server-side context.
+6. We chose three connector rows with shared signal over one block because visual differentiation (three rows, three icons) is richer and the honest caveat (shared signal today, real per-connector in v1.1) is documented in the spec — evaluators see three connectors as distinct entities in the system, not one fused blob.
+7. We chose omitting low-confidence UI in v1 over score-threshold borders because RAGAS calibration does not exist yet and false warnings would erode citation trust.
+8. We chose no `/sources/:connectorId` routes over placeholder pages because v1 has no per-connector status API and dead routes read as unfinished product.
+9. We chose client-built external URLs over API `external_url` fields because Slack workspace URLs are not in the payload and Jira/GitHub patterns are deterministic from chunk text.
+10. We chose a client-local single active thread over a conversation list because `GET /conversations` is v1.1 and incident use needs turn jump, not inbox management.
+11. We chose terracotta chrome gated on `from_timeline === true` over `timeline.length > 0` because the pipeline falls back to `sources[:5]` without a real event graph.
+12. We chose plain-text answer rendering over `react-markdown` because the system prompt emits prose, not markdown, and parsing would add XSS and styling risk for no v1 gain.
+13. We chose `Enter` to submit over `Cmd+Enter` because single-key submit matches the instrument posture and is faster under incident pressure.
+14. We chose `total` as the canonical source-count field over mixing `sources.length` in conditionals because the API guarantees they are equal and one field prevents drift bugs.
+15. We chose Living Canvas + custom cursor + Connection Graph because DESIGN.md §8-11 makes the case that an "instrument" aesthetic needs visual metaphor — the canvas is the "this isn't just a chatbot" moment that justifies the product; the cursor makes the interface feel precise rather than generic; the graph shows the cross-source linking that differentiates Aletheia from RAG-with-citations.
+16. We chose bronze/parchment over forest green because DESIGN.md §4 reasoning is product-specific ("old instruments, scientific equipment, patina") — not generic AI aesthetic. Two skills flagged cream/bronze as an AI-default tell but the reasoning was not product-grounded; the user confirmed bronze+parchment fits Aletheia's identity.
+17. We chose Geist over Inter because two independent skills (minimalist-ui, high-end-visual-design) explicitly ban Inter as overused in AI products. The user confirmed the override.
+18. We chose spring easing (`--ease-spring`) for cursor/card micro-interactions only because emil-design-eng skill showed that spring physics on continuous mouse values eliminates cursor lag; content reveal stays ease-out-quart because CSS animations outperform JS under load.
+19. We chose the mixed radius system (6/8/12/999px) because DESIGN.md §9 establishes that different surface types deserve distinct radii — this creates visual hierarchy without arbitrary variation.
+
+---
+
+## Appendix B: Sample Answer Rendering
+
+See **What the product looks like** — example (a) *Factual answer with citations* — for the canonical rendering reference. Prose answer + receipt strip is the v1 heartbeat of the product.

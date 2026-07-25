@@ -1,0 +1,110 @@
+{
+  "server": "jira",
+  "tools": [
+    {
+      "name": "jira_get_issue",
+      "description": "Get details of a Jira issue by key",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "description": "The Jira issue key (e.g., KAFKA-1234)"
+          }
+        },
+        "required": ["issue_key"]
+      }
+    },
+    {
+      "name": "jira_search_issues",
+      "description": "Search for Jira issues using JQL",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jql": {
+            "type": "string",
+            "description": "JQL query string"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results",
+            "default": 50
+          },
+          "start_at": {
+            "type": "integer",
+            "description": "Starting index for pagination",
+            "default": 0
+          }
+        },
+        "required": ["jql"]
+      }
+    },
+    {
+      "name": "jira_get_project",
+      "description": "Get details of a Jira project",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "description": "The project key (e.g., KAFKA)"
+          }
+        },
+        "required": ["project_key"]
+      }
+    },
+    {
+      "name": "jira_list_projects",
+      "description": "List all accessible Jira projects",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "jira_create_issue",
+      "description": "Create a new Jira issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "description": "The project key"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Issue summary/title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Issue description"
+          },
+          "issue_type": {
+            "type": "string",
+            "description": "Issue type (Bug, Task, Story, etc.)"
+          }
+        },
+        "required": ["project_key", "summary", "issue_type"]
+      }
+    },
+    {
+      "name": "jira_add_comment",
+      "description": "Add a comment to a Jira issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "description": "The issue key"
+          },
+          "comment": {
+            "type": "string",
+            "description": "The comment text"
+          }
+        },
+        "required": ["issue_key", "comment"]
+      }
+    }
+  ],
+  "note": "Schema placeholder based on sooperset/mcp-atlassian tool definitions. Actual tools may vary. Capture requires valid JIRA_URL, JIRA_USERNAME, JIRA_API_TOKEN."
+}

@@ -29,9 +29,11 @@ run_ragas.py          ← main evaluation runner, generates questions + runs RAG
 ## RAGAS Metrics
 
 Three metrics, all reference-free (no ground truth labels needed):
-- Context Relevance: does retrieved context actually address the query?
-- Faithfulness: is the answer grounded in retrieved context without hallucination?
-- Answer Relevance: does the answer address what was asked?
+- **Context Relevance** (Reranker scores): average `final_score` from top-3 retrieved sources, clipped to [0,1]. Uses cross-encoder reranker scores that directly measure query-context relevance. Higher = more relevant context.
+- **Faithfulness** (Token grounding): what fraction of answer non-stopword tokens appear in the retrieved context? Measures whether the LLM answer is grounded in sources, not hallucinated.
+- **Answer Relevance** (Cosine similarity): BGE embedding similarity between question and answer. Measures whether the answer semantically addresses what was asked.
+
+Generation: Gemini `gemini-2.5-flash-lite` via `google.genai` SDK. Questions with 503 errors are skipped for faithfulness/relevance scoring.
 
 ## Adaptive Test Generation
 

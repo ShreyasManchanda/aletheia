@@ -19,12 +19,16 @@ Must not import: setup/ (setup is tested separately, not in unit/integration sui
 ## Files
 
 ```
-conftest.py         ← shared fixtures: test users with specific permitted_source_scopes,
-                      mock NormalizedChunks, mock Neo4j/Qdrant/Postgres clients
+conftest.py         ← shared fixtures: FastAPI TestClient, 3 JWT tokens (engineering_user, hr_user, admin_user),
+                       seed_test_data fixture that inserts test chunks into Qdrant with teardown
 test_normalizer.py  ← NormalizedChunk field validation, source-specific normalisation
-test_rbac.py        ← RBAC invariant tests — most critical file in this folder
+test_rbac.py        ← RBAC invariant tests — most critical file in this folder. 7 tests covering
+                       engineering/HR/admin access, missing auth header, empty token, Postgres scope assertions.
 test_linking.py     ← Tier A and Tier B edge creation, stop-word filter validation
 test_retrieval.py   ← pipeline order, graceful degradation, query classifier routing
+test_phase3.py      ← Integration test: httpx against sync endpoints, Neo4j assertions for
+                       document subtypes, RELATED_TO edges, Event nodes, NEXT_SESSION,
+                       SESSION_HAS_THREAD, graph traversal, Qdrant search
 ```
 
 ## Critical: test_rbac.py Requirements
@@ -48,7 +52,7 @@ Must assert both sides of the linking system:
 
 Must assert pipeline order is preserved — RBAC gate runs before any Qdrant call. Use a mock that records call order and assert RBAC precedes search.
 
-Must assert graceful degradation — when graph_traversal returns empty, retrieval returns hybrid search results not an error.
+Must assert graceful degradation — when graph_expander returns empty, retrieval returns hybrid search results not an error.
 
 ## Fixture Patterns
 

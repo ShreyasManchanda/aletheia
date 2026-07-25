@@ -54,7 +54,30 @@ check_line_count "AGENTS.md" 200
 check_line_count "CLAUDE.md" 200
 check_line_count "cursorrules" 150
 
-# ── Check 4: RBAC invariant on retrieval/ files ──
+# ── Check 4: No bulk-delete operations against Qdrant ──
+echo "$STAGED" | grep "^.*\.py$" | while IFS= read -r FILE; do
+  if ! git ls-files --cached --error-unmatch "$FILE" &>/dev/null; then
+    continue
+  fi
+  staged_content=$(git show :"$FILE")
+  if echo "$staged_content" | grep -qE "delete_collection\("; then
+    echo "╔══════════════════════════════════════════════════════════════╗"
+    echo "║ ERROR: $FILE calls delete_collection().                     ║"
+    echo "║ Bulk collection deletion is prohibited. Remove this call.   ║"
+    echo "╚══════════════════════════════════════════════════════════════╝"
+    exit 1
+  fi
+  if echo "$staged_content" | grep -qE "\.delete\(.*points_selector\s*=\s*Filter\s*\(\s*\)"; then
+    echo "╔══════════════════════════════════════════════════════════════╗"
+    echo "║ ERROR: $FILE calls delete() with empty Filter().            ║"
+    echo "║ Bulk point deletion is prohibited. Specify explicit chunk   ║"
+    echo "║ IDs or use a non-empty filter.                              ║"
+    echo "╚══════════════════════════════════════════════════════════════╝"
+    exit 1
+  fi
+done
+
+# ── Check 5: RBAC invariant on retrieval/ files ──
 echo "$STAGED" | grep "^retrieval/.*\.py$" | while IFS= read -r FILE; do
   if ! git ls-files --cached --error-unmatch "$FILE" &>/dev/null; then
     continue

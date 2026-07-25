@@ -365,6 +365,39 @@ RBAC gate fetches permitted_source_scopes from Postgres and applies Qdrant filte
 **Back-pointer (1):**
 - `qdrant_id: str` — populated after Qdrant upsert, empty string until then
 
+### NormalizedChunk Field Residency Table
+
+Each field of NormalizedChunk maps to one or more storage systems. This table defines where each field lives post-ingest.
+
+| Field | Qdrant payload | Neo4j property | Postgres column | Nowhere post-ingest |
+|-------|---------------|----------------|-----------------|---------------------|
+| chunk_id | ✅ | ✅ (Document.chunk_id) | ingestion_state.chunk_id | — |
+| source | ✅ | ✅ (Document.source) | ingestion_state.source | — |
+| source_doc_id | ✅ | — | — | — |
+| source_native_id | ✅ | ✅ (Document.source_native_id) | — | — |
+| chunk_index | — | — | — | Implied by source_doc_id grouping |
+| version | ✅ | — | — | — |
+| superseded | ✅ | ✅ (Document.superseded) | ingestion_state.status | — |
+| text | — | — | — | Embedded, not stored |
+| text_hash | — | — | ingestion_state.content_hash | Deduplication key |
+| author_email | ✅ | — | — | — |
+| project_key | — | — | — | Resolved from scope_mappings at query time |
+| created_at | ✅ | ✅ (Document.created_at) | ingestion_state.created_at | — |
+| mentioned_ticket_ids | ✅ (array) | — | — | — |
+| mentioned_issue_refs | ✅ (array) | — | — | — |
+| entities | ✅ (list[str] normalized) | MENTIONS edges | entity_document_frequency | — |
+| source_scope | ✅ | ✅ (Document.source_scope) | scope_registry.scope_id | — |
+| source_scope_name | ✅ | — | — | Display-only |
+| metadata | — | — | — | Display-only, not searchable |
+| qdrant_id | — | ✅ (Document.qdrant_id) | — | Back-pointer |
+| first_150_chars | ✅ | — | — | Derived at Qdrant write time from text |
+
+Rules:
+- `text` is embedded for vector search, not stored verbatim in any storage system.
+- `chunk_index` is implied by grouping chunks under the same source_doc_id; not stored explicitly.
+- `project_key` is resolved dynamically from scope_mappings at query time; not stored.
+- `metadata` is display-only, passed through to the frontend for citations; not indexed.
+
 ### EntityMention — 3 fields
 - `name: str` — original form, used in display
 - `normalized_name: str` — lowercase, stripped, used in IDF lookup and matching
@@ -416,7 +449,7 @@ Other nodes:
 
 ### Qdrant Payload Per Chunk
 
-chunk_id, source, source_doc_id, source_native_id, source_scope, source_scope_name, created_at, mentioned_ticket_ids (array), mentioned_issue_refs (array), superseded (bool), version (int)
+chunk_id, source, source_doc_id, source_native_id, source_scope, source_scope_name, created_at, mentioned_ticket_ids (array), mentioned_issue_refs (array), superseded (bool), version (int), author_email, entities (list[str] of normalized_name only), first_150_chars
 
 Note: No per-user permission data stored in Qdrant. RBAC is enforced by fetching user permissions from Postgres and using source_scope as the filter key.
 
@@ -737,7 +770,7 @@ aletheia/
 │   ├── classifier.py                ← rule-based → Gemini Flash
 │   ├── rbac.py                      ← Postgres-driven, source_scope IN filter, RUNS FIRST
 │   ├── hybrid_search.py             ← BM25 + dense vector, RRF merge
-│   ├── graph_traversal.py           ← 1 hop non-event / 1-2 hops event, degree cap 50
+│   ├── graph_expander.py          ← 1 hop non-event / 1-2 hops event, degree cap 50
 │   ├── reranker.py                  ← local cross-encoder
 │   └── context_assembler.py         ← group by source_doc_id, order by chunk_index
 │
@@ -843,7 +876,7 @@ above for these files. GLM-5 handles everything else.
 - `rbac.py` — RBAC gate must run before ANY retrieval. Wrong order is a security
   failure not a crash. GLM will get the logic right but may reorder for
   "cleanliness."
-- `graph_traversal.py` — degree cap of 50 edges per hop must be enforced in every
+- `graph_expander.py` — degree cap of 50 edges per hop must be enforced in every
   Cypher query. Missing it causes Neo4j OOM under load with no warning at dev scale.
 
 **storage/**

@@ -1,0 +1,1 @@
+DEGREE_CAP = 50

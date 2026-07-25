@@ -21,10 +21,22 @@ Must not import: storage/, retrieval/, events/, worker/, api/
 
 ```
 base.py      ← BaseConnector abstract class. Three methods every connector implements.
-slack.py     ← korotovsky MCP + DEMO_MODE=true reads from data/mock/slack/
-jira.py      ← mcp-atlassian, token-bucket rate limiter
+slack.py     ← korotovsky MCP + DEMO_MODE=true reads from data/mock/slack/.
+               Uses shared `channel_name_to_id()` for scope ID derivation.
+               Modified to collect thread_ts set and store thread_parent_ts in metadata
+               for SESSION_HAS_THREAD edge creation in pipeline.py.
+jira.py      ← mcp-atlassian, token-bucket rate limiter.
+               source_scope set to project key (e.g., "KAFKA"), not individual ticket keys.
 github.py    ← official GitHub MCP, supports PRs + commits + issues, rate limiter
 ```
+
+## Channel ID Derivation (Slack)
+
+Slack channel names like `#incidents` are converted to scope IDs using the shared function `channel_name_to_id()` from `shared/channel_id.py`. This function is also used by `storage/postgres_client.py` when seeding `scope_registry` from `aletheia-entities.yaml`. Single source of truth prevents drift.
+
+## Jira Source Scope
+
+Jira connector sets `source_scope` to the project key (e.g., `"KAFKA"`), not the individual ticket key. This matches SPEC §7 and allows RBAC to filter at project granularity.
 
 ## MCP Usage
 
@@ -34,7 +46,10 @@ Slack content uses korotovsky not the official Slack MCP. Korotovsky is built fo
 
 ## DEMO_MODE
 
-DEMO_MODE=true lives in SlackConnector.bulk_pull() only. One env check, one if/else. No DEMO_MODE logic anywhere else in the codebase. Jira and GitHub MCP servers work against public data — no DEMO_MODE needed for them.
+DEMO_MODE=true lives in SlackConnector.bulk_pull() and JiraConnector.bulk_pull(). Each connector has one env check, one if/else:
+- **SlackConnector**: reads from `data/mock/slack/` JSON files.
+- **JiraConnector**: reads from `data/mock/jira/kafka_tickets.json` (pre-scraped, flat/transformed format parsed by `_parse_mock_issue()`). `_parse_issue()` still handles the live Apache Jira REST API nested format.
+- **GitHubConnector**: no DEMO_MODE — always hits the live GitHub API (public data).
 
 ## Rate Limiting
 

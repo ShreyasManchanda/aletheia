@@ -22,12 +22,16 @@ Must not import: ingestion/connectors/, worker/, setup/
 ## Files
 
 ```
-main.py              ← FastAPI app, middleware registration, router mounting
-routes/ask.py        ← /ask endpoint, calls retrieval pipeline, streams response
-routes/ingest.py     ← webhook handlers for Jira + GitHub + Slack permission changes
+main.py              ← FastAPI app, middleware registration, router mounting, reranker preload
+routes/ask.py        ← /ask endpoint, calls retrieval pipeline with permitted_scopes, returns cited answer
+routes/ingest.py     ← webhook handlers for Jira + GitHub + Slack permission changes.
+                       Sync endpoints (/ingest/jira/sync, /ingest/github/sync, /ingest/slack/sync)
+                       call run_pipeline() + backfill_tier_b() directly for testing.
 routes/admin.py      ← admin operations (user management, scope management)
 health.py            ← /health endpoint, checks Qdrant + Neo4j + Redis + Postgres + docs
 auth.py              ← JWT middleware, extracts user_id from every request
+generation.py        ← LLM generation: loads system prompt, builds payload, calls company LLM
+prompts/system.md    ← Aletheia's personality and behavior rules. Editable without code changes.
 ```
 
 ## Webhook Handler Rule — Three Things Only
@@ -49,7 +53,24 @@ None in this module directly. The generation LLM call happens here conceptually 
 
 ## /health Endpoint
 
-Checks: Qdrant connection, Neo4j connection and chunk_id index existence, Redis streams existence, Postgres connection and tables, at least one ingested document. Returns per-component status. Used by setup/ at each phase transition. Must stay up to date as infrastructure changes.
+Checks: Qdrant connection, Neo4j connection (health_check), Redis streams existence, Postgres connection and tables (health_check), at least one ingested document. Returns per-component status. Used by setup/ at each phase transition. Must stay up to date as infrastructure changes.
+
+## Lifespan and Seeding
+
+On FastAPI startup, `api/main.py` lifespan initializes Postgres tables via `get_postgres().init_tables()`, seeds scope_registry and demo users, and preloads the cross-encoder reranker model. These operations are idempotent (ON CONFLICT DO NOTHING for seeding, graceful for model load) and safe to run on every startup.
+
+## System Prompt and Generation
+
+Aletheia's personality is defined entirely in `api/prompts/system.md` — a plain markdown file with voice, tone, uncertainty handling, citation rules, and behavioral constraints. It loads at startup and can be edited without touching Python code.
+
+Key rules in the prompt:
+- No filler phrases ("Great question", "Certainly")
+- Three uncertainty categories (not in sources, couldn't surface, outside scope)
+- Display names only in citations (never internal scope IDs like "Cincidents")
+- No em-dashes — period
+- Response length: 2-5 sentences by default
+
+The generation module (`api/generation.py`) loads this prompt and sends it with retrieved chunks to the company's LLM key.
 
 ## What This Module Does NOT Do
 

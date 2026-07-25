@@ -24,15 +24,16 @@ Must not import: retrieval/, worker/ (workers are started as processes, not impo
 ## Files
 
 ```
-graph.py                  ← LangGraph graph definition, phase nodes, conditional edges
-state.py                  ← SetupState TypedDict, all phase state fields
-checkpointer.py           ← langgraph-checkpoint-postgres configuration
-nodes/oauth.py            ← Phase 1: OAuth flows for Slack, Jira, GitHub
-nodes/entity_config.py    ← Phase 2: entity YAML generation with LLM alias suggestion
-nodes/user_permission.py  ← Phase 3: user creation + permission sync merged
-nodes/bulk_ingestion.py   ← Phase 4: parallel bulk_pull() + chunk_id index creation
-nodes/verification.py     ← Phase 5: /health + adaptive verification or static fallback
-nodes/webhook_activation.py ← Phase 6: webhook registration + worker startup
+graph.py                  ← LangGraph graph definition, 6 phase nodes, conditional edges, PostgresSaver checkpointer
+state.py                  ← SetupState TypedDict: oauth_tokens, oauth_status, yaml_path, user_count, ingestion_progress, etc.
+checkpointer.py           ← PostgresSaver from DATABASE_URL, sync API
+wizard.py                 ← Entry point: asyncio.run(run_setup()), prints banner, invokes graph
+nodes/oauth.py            ← Phase 1: read tokens from env, store via set_credential(), test MCP calls, green/red status
+nodes/entity_config.py    ← Phase 2: load/suggest entities, Gemini Flash Lite alias suggestion, write YAML, load entity_extractor
+nodes/user_permission.py   ← Phase 3: fetch memberships, create users, populate permitted_scopes, flag unmatched
+nodes/bulk_ingestion.py    ← Phase 4: Neo4j index, token-bucket rate limiter, parallel bulk_pull(), high-volume detection
+nodes/verification.py      ← Phase 5: /health check, adaptive or static synthetic verification, SKIP_VERIFICATION bypass
+nodes/webhook_activation.py ← Phase 6: register webhooks, subprocess.Popen workers, store PIDs in settings
 ```
 
 ## Phase Order — Hard Dependencies

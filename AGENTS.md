@@ -11,7 +11,7 @@ Aletheia is a self-hosted company knowledge assistant that reconstructs events a
 - **Graph DB:** Neo4j Community 5
 - **Queue:** Redis Streams
 - **Database:** Postgres 15
-- **Embeddings:** sentence-transformers (BAAI/bge-small-en-v1.5, local, CPU)
+- **Embeddings:** transformers (BAAI/bge-small-en-v1.5, local, CPU)
 - **Reranker:** cross-encoder/ms-marco-MiniLM-L-6-v2 (local, CPU)
 - **Setup orchestration:** LangGraph + langgraph-checkpoint-postgres
 - **Frontend:** React
@@ -65,6 +65,7 @@ pwsh scripts/complete-task.ps1 -Task "Description" -Phase "N" -NextTask "Descrip
 ```
 ingestion/      ← NormalizedChunk production, entity extraction, Pass 1 linking
 storage/        ← Qdrant, Neo4j, Postgres client wrappers
+shared/         ← BGE embedder, entity normalization, NormalizedChunk types
 retrieval/      ← Full RAG pipeline: classifier → RBAC → search → graph → rerank
 events/         ← Event node detection and timeline reconstruction
 api/            ← FastAPI routes, JWT auth, /health endpoint
@@ -105,9 +106,12 @@ Stop and get explicit confirmation before doing any of the following:
 - Changing the Neo4j node or relationship schema
 - Changing the retrieval pipeline order
 - Adding an external API call not already approved in SPEC.md. Approved calls are:
-  Gemini Flash in retrieval/ (query classifier), worker/ (Pass 2 batch linking),
+  Gemini (google-genai SDK) in retrieval/ (query classifier), worker/ (Pass 2 batch linking),
   events/ (async event title generation), and the company-provided LLM key in api/
   (generation). Any call outside these four is a data privacy concern requiring approval.
+  
+  Model tiering: `gemini-2.5-flash-lite` for simple tasks (classifier, title gen);
+  use `gemini-2.5-flash` for Pass 2 linking (needs semantic comparison reasoning).
 - Adding a new Python dependency not already in requirements.txt
 - Changing the RBAC gate logic in retrieval/rbac.py
 

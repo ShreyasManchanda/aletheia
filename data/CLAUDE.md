@@ -9,14 +9,14 @@ Generate and store realistic mock data that exercises the full ingestion pipelin
 ## Dependencies
 
 ```
-Receives from:   Apache Kafka public Jira REST API (no auth required)
+Receives from:   Apache Kafka public Jira REST API (no auth required) — scraped by scripts/scrape_apache_jira.py
                  Gemini Flash free tier → synthetic Slack session generation
                  Student's own GitHub repo → real PRs, commits, issues
 Produces for:    ingestion/connectors/slack.py → JSON files read in DEMO_MODE
-                 ingestion/connectors/jira.py → scraped ticket JSON
+                 ingestion/connectors/jira.py → reads data/mock/jira/kafka_tickets.json in DEMO_MODE (flat/transformed format)
                  setup/nodes/bulk_ingestion.py → data source during Installation Phase 4 demo setup
 Shared contract: Slack JSON must match korotovsky MCP tool output format.
-                 Jira JSON must match mcp-atlassian tool output format.
+                 Jira mock JSON is the transformed (flattened) output of scripts/scrape_apache_jira.py — NOT raw API format.
                  Both are consumed by normalizer.py — wrong format = silent normalisation failure.
 Must not import: Any production module. Scripts are standalone.
 ```

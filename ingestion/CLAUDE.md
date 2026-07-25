@@ -4,16 +4,16 @@ Owns the full pipeline from raw MCP/webhook output to a stored, linked Normalize
 
 ## Responsibility
 
-Takes RawDocument objects from connectors and produces NormalizedChunk (19 fields, defined in normalizer.py). Runs entity extraction, chunking, and Pass 1 linking. Pushes chunk_ids to Redis for Pass 2.
+Takes RawDocument objects from connectors and produces NormalizedChunk (19 fields, defined in normalizer.py). Runs entity extraction, chunking, Pass 1 linking, Neo4j node creation, Event detection, Qdrant upsert, and Redis stream push. Orchestrates the full ingest pipeline via run_pipeline() and backfill_tier_b().
 
 ## Dependencies
 
 ```
 Receives from:   ingestion/connectors/ → RawDocument objects
-Produces for:    storage/ → NormalizedChunk (embed + store)
-                 worker/ingestion_worker.py → chunk_id pushed to aletheia:linking
+Produces for:    storage/ → NormalizedChunk (embed + store), Neo4j Document/Event nodes
+                 Redis aletheia:linking → chunk_id pushed after successful Qdrant upsert
 Shared contract: normalizer.py defines NormalizedChunk — storage/ and retrieval/ both depend on this schema. Any field change cascades to both.
-Must not import: retrieval/, api/, events/, worker/
+Must not import: retrieval/, api/, worker/
 ```
 
 ## Files
@@ -21,8 +21,10 @@ Must not import: retrieval/, api/, events/, worker/
 ```
 normalizer.py       ← source → NormalizedChunk. The canonical schema lives here.
 chunker.py          ← source-aware splitting + Slack session assembly
-entity_extractor.py ← admin YAML exact match first, spaCy second, stop-word filter
-linker.py           ← Pass 1 Tier A (explicit refs) + Tier B (IDF-weighted Jaccard)
+entity_extractor.py ← admin YAML exact match first, spaCy second, stop-word filter, IDF tracking
+linker.py           ← Pass 1 Tier A (explicit refs) + Tier B (IDF-weighted Jaccard), backfill_tier_b()
+pipeline.py         ← run_pipeline() orchestration: extract → Neo4j nodes → linking → events → Qdrant → stream
+constants.py        ← Phase 3 tunable constants (IDF floor, tier thresholds, bonuses, caps)
 ```
 
 ## Contracts

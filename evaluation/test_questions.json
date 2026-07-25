@@ -1,0 +1,246 @@
+{
+  "generated_at": "2026-06-27T13:34:21.020229+00:00",
+  "corpus_size": 103,
+  "questions": [
+    {
+      "id": "q001",
+      "question": "Are all pre-deploy checks for the deploy-bot successful and is the cluster healthy?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "d3e5c1df-988c-42",
+      "notes": "Generated from chunk d3e5c1df"
+    },
+    {
+      "id": "q002",
+      "question": "What is the problem with the OffsetStorageReaderTest and how will it be fixed?",
+      "type": "event",
+      "source": "slack",
+      "expected_chunk_id_hint": "8cfc935e-0916-43",
+      "notes": "Generated from chunk 8cfc935e"
+    },
+    {
+      "id": "q003",
+      "question": "How will the sticky assignor be updated to incorporate warmup tasks?",
+      "type": "event",
+      "source": "slack",
+      "expected_chunk_id_hint": "61319a76-918c-48",
+      "notes": "Generated from chunk 61319a76"
+    },
+    {
+      "id": "q004",
+      "question": "What version of kafka-clients was deployed to staging?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "014e78b2-3152-41",
+      "notes": "Generated from chunk 014e78b2"
+    },
+    {
+      "id": "q005",
+      "question": "What is the current transaction success rate?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "62e6a1e4-7723-4d",
+      "notes": "Generated from chunk 62e6a1e4"
+    },
+    {
+      "id": "q006",
+      "question": "What version of kafka-streams was deployed to production?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "7db983c1-7436-4d",
+      "notes": "Generated from chunk 7db983c1"
+    },
+    {
+      "id": "q007",
+      "question": "What version of kafka-broker was deployed to production?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "94001638-c873-4a",
+      "notes": "Generated from chunk 94001638"
+    },
+    {
+      "id": "q008",
+      "question": "How do I deploy the kafka-broker to staging?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "44992ae8-2a7d-4d",
+      "notes": "Generated from chunk 44992ae8"
+    },
+    {
+      "id": "q009",
+      "question": "What happens to consumers using READ_COMMITTED isolation after an unclean leader election?",
+      "type": "event",
+      "source": "slack",
+      "expected_chunk_id_hint": "1c7c9cff-c4e7-41",
+      "notes": "Generated from chunk 1c7c9cff"
+    },
+    {
+      "id": "q010",
+      "question": "Did the deployment bot succeed in restarting all connectors?",
+      "type": "factual",
+      "source": "slack",
+      "expected_chunk_id_hint": "c15c14c1-867d-4b",
+      "notes": "Generated from chunk c15c14c1"
+    },
+    {
+      "id": "q011",
+      "question": "How are we ensuring archived release links point to the correct archive location?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "dc0ee39a-a6e6-44",
+      "notes": "Generated from chunk dc0ee39a"
+    },
+    {
+      "id": "q012",
+      "question": "Why is the transaction coordinator rejecting InitProducerId v6 recovery when KeepPreparedTxn is set to true?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "4dc0e45f-f471-4c",
+      "notes": "Generated from chunk 4dc0e45f"
+    },
+    {
+      "id": "q013",
+      "question": "How is the handling of leadership changes being improved in ShareConsumer?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "46cafd70-48da-4f",
+      "notes": "Generated from chunk 46cafd70"
+    },
+    {
+      "id": "q014",
+      "question": "Why can't I initialize a 2PC transaction through the public API in Kafka, even when transaction.two.phase.commit.enable is set to true?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "c323bbb0-d092-45",
+      "notes": "Generated from chunk c323bbb0"
+    },
+    {
+      "id": "q015",
+      "question": "Can KRaft handle multiple simultaneous changes to the voter set?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "90dec9e5-6d0b-46",
+      "notes": "Generated from chunk 90dec9e5"
+    },
+    {
+      "id": "q016",
+      "question": "What is the starting offset for new share partitions in Kafka?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "9ae4aaba-c66d-45",
+      "notes": "Generated from chunk 9ae4aaba"
+    },
+    {
+      "id": "q017",
+      "question": "Is it possible to have negative leaderEpoch values when reading state or writing state using the coordinator?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "790eb8f6-3089-43",
+      "notes": "Generated from chunk 790eb8f6"
+    },
+    {
+      "id": "q018",
+      "question": "What conditions can lead to the ERROR observed in Kafka Streams when running a multi-instance application with a high number of stream threads and frequent rebalances?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "df377235-d4ec-4e",
+      "notes": "Generated from chunk df377235"
+    },
+    {
+      "id": "q019",
+      "question": "What is KAFKA-20741 and what does it involve?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "f1b8cc2d-4a18-41",
+      "notes": "Generated from chunk f1b8cc2d"
+    },
+    {
+      "id": "q020",
+      "question": "Why does Kafka Streams log a \"Failed to acquire lock while closing the state store\" error during back-to-back rebalances?",
+      "type": "event",
+      "source": "jira",
+      "expected_chunk_id_hint": "4256f3fd-d2c0-46",
+      "notes": "Generated from chunk 4256f3fd"
+    },
+    {
+      "id": "q021",
+      "question": "When was the old constructor deprecated in Kafka?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "b72aa8cb-f27a-49",
+      "notes": "Generated from chunk b72aa8cb"
+    },
+    {
+      "id": "q022",
+      "question": "Why was the Scala dependency removed from Kafka streams integration tests in commit 49c9f0110d3e?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "41f4b8ed-b4f0-4b",
+      "notes": "Generated from chunk 41f4b8ed"
+    },
+    {
+      "id": "q023",
+      "question": "What is the purpose of commit bcc377f648b5?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "b1928450-c762-4d",
+      "notes": "Generated from chunk b1928450"
+    },
+    {
+      "id": "q024",
+      "question": "What was changed in commit ef0e4ceb0651 regarding KRaftMetadataCachePublisher?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "d064c42b-cec8-4c",
+      "notes": "Generated from chunk d064c42b"
+    },
+    {
+      "id": "q025",
+      "question": "How can interactive queries now request only committed data from in-memory stores when transactional state stores are enabled?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "d5a6942f-28a0-47",
+      "notes": "Generated from chunk d5a6942f"
+    },
+    {
+      "id": "q026",
+      "question": "What was the commit message for Kafka issue 18998?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "aa0f3ce5-733a-44",
+      "notes": "Generated from chunk aa0f3ce5"
+    },
+    {
+      "id": "q027",
+      "question": "Why are Time-accepting constructors in KafkaStreams and Metrics being deprecated?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "fa7b5533-614b-49",
+      "notes": "Generated from chunk fa7b5533"
+    },
+    {
+      "id": "q028",
+      "question": "When will the Time-accepting constructors in KafkaStreams and Metrics be deprecated?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "86fbf355-95cf-41",
+      "notes": "Generated from chunk 86fbf355"
+    },
+    {
+      "id": "q029",
+      "question": "Why was a single BufferSupplier being reused in the KRaft state machine causing memory issues?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "34f1be95-807e-4e",
+      "notes": "Generated from chunk 34f1be95"
+    },
+    {
+      "id": "q030",
+      "question": "Why was the BufferSupplier being reused causing memory issues in KRaftControlRecordStateMachine?",
+      "type": "event",
+      "source": "github",
+      "expected_chunk_id_hint": "8e81f7e0-f4ae-48",
+      "notes": "Generated from chunk 8e81f7e0"
+    }
+  ]
+}

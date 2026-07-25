@@ -1,0 +1,628 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* §4 light mode — Ink on Parchment */
+  --bg-page: #F5F0E8;
+  --bg-surface: #FDFBF7;
+  --bg-surface-rgb: 253, 251, 247;
+  --bg-surface-2: #EDE8DC;
+
+  --text-primary: #1A1612;
+  --text-secondary: #6B6259;
+  --text-tertiary: #9B9285;
+
+  --border: #D6CEC0;
+  --border-strong: #B8AE9D;
+
+  --brand: #8B5E3C;
+  --brand-hover: #6D4A2F;
+  --brand-soft: #D4B896;
+
+  --accent-truth: #C49A6C;
+  --accent-truth-bg: #F5E6D0;
+  --accent-amber: #C49A6C;
+  --accent-amber-rgb: 196, 154, 108;
+
+  /* RGB-channel variants for rgba() use in CSS (vars can't go inside rgba() directly) */
+  --ink-rgb: 26, 22, 18;            /* = text-primary; dark inset shadow tone */
+  --brand-rgb: 139, 94, 60;
+  --text-secondary-rgb: 107, 98, 89;
+  --text-tertiary-rgb: 155, 146, 133;
+
+  --graph-emissive: 0.22;
+
+  /* Shadcn token aliases — rewire shadcn primitives to project palette */
+  --primary: var(--brand);
+  --primary-foreground: #FDFBF7;
+  --secondary: var(--bg-surface);
+  --secondary-foreground: var(--text-primary);
+  --background: var(--bg-page);
+  --foreground: var(--text-primary);
+  --muted: var(--bg-surface-2);
+  --muted-foreground: var(--text-tertiary);
+  --accent: var(--accent-truth-bg);
+  --accent-foreground: var(--text-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-primary);
+  --input: var(--bg-surface);
+  --ring: var(--brand);
+  --destructive: var(--warn-rose);
+  --radius: 6px;
+  --radius-md: 6px;
+  --font-heading: var(--font-sans);
+
+  --fog-top: #EFE9DC;     /* cooling toward pale neutral */
+  --fog-mid: #F5F0E8;     /* brightest warm point — gentle "sun" */
+  --fog-bottom: #E9E1CE;  /* soft warm cream base */
+  --fog-cool: #5B6B8C;    /* muted blue-violet — secondary note, cool shadow */
+  --fog-grain: 0.05;  /* light backgrounds can take more grain before reading as dirty */
+
+  --accent-terra: #B5533C;
+  --warn-rose: #c77b7b;
+
+  /* §8.2 fonts */
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", monospace;
+
+  /* §8.5 shadows */
+  --shadow-sm: 0 1px 2px rgba(31, 26, 20, 0.04);
+  --shadow-md: 0 2px 8px rgba(31, 26, 20, 0.06);
+
+  /* §9 focus ring — inset, theme-aware */
+  --focus-ring-shadow: inset 0 0 0 1px var(--brand), 0 0 0 3px rgba(139, 94, 60, 0.08);
+
+  /* §7 motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-instant: 80ms;
+  --dur-quick: 200ms;
+  --dur-medium: 320ms;
+  --dur-reveal: 45ms;
+  --dur-cursor: 800ms;
+
+  /* §10 + §15 empty state stagger */
+  --stagger-name: 300ms;
+  --stagger-heading: 700ms;
+  --stagger-input: 900ms;
+  --stagger-sheknows: 1100ms;
+  --stagger-chips: 1250ms;
+
+  /* §8.8 layer stack */
+  --z-fog: -2;
+  --z-graph: -1;
+  --z-content: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-drawer-backdrop: 300;
+  --z-drawer: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  /* §4 dark mode — Truth in the Dark */
+  --bg-page: #0F0D0A;
+  --bg-surface: #1A1612;
+  --bg-surface-rgb: 26, 22, 18;
+  --bg-surface-2: #252018;
+
+  --text-primary: #F0E8D8;
+  --text-secondary: #A09888;
+  --text-tertiary: #6B6259;
+
+  --border: #2E2820;
+  --border-strong: #4A4236;
+
+  --brand: #C49A6C;
+  --brand-hover: #D4B896;
+  --brand-soft: #D4B896;
+
+  --accent-truth: #D4B896;
+  --accent-truth-bg: rgba(212, 184, 150, 0.12);
+  --accent-amber: #D4B896;
+  --accent-amber-rgb: 212, 184, 150;
+
+  /* RGB-channel variants (dark) */
+  --ink-rgb: 0, 0, 0;               /* pure dark inset shadow on dark surfaces */
+  --brand-rgb: 196, 154, 108;
+  --text-secondary-rgb: 160, 152, 136;
+  --text-tertiary-rgb: 107, 98, 89;
+
+  --graph-emissive: 0.5;
+
+  /* Shadcn token aliases — dark mode overrides */
+  --primary-foreground: #0F0D0A;
+
+  --fog-top: #0A0908;     /* fading to near-void */
+  --fog-mid: #2A1F14;     /* warm amber/peach glow — the "horizon light" */
+  --fog-bottom: #14121A;  /* near-void with violet/blue undertone */
+  --fog-cool: #2A2440;    /* deep violet-grey — secondary note, cool shadow */
+  --fog-grain: 0.04;  /* dark backgrounds read grain more visibly, keep slightly lower */
+
+  --accent-terra: #D4896E;
+  --warn-rose: #c99090;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.4);
+
+  --focus-ring-shadow: inset 0 0 0 1px var(--brand), 0 0 0 3px rgba(196, 154, 108, 0.18);
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  background: transparent;
+}
+
+/* §13A — Hide default cursor on fine-pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  * {
+    cursor: none !important;
+  }
+}
+
+button {
+  font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+.prose-answer {
+  text-wrap: pretty;
+}
+
+/* §8.6 named animations */
+@keyframes cursor-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes spinner-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.streaming-cursor {
+  animation: cursor-blink 800ms steps(2, jump-none) infinite;
+}
+.spinner {
+  animation: spinner-pulse 0.6s ease-in-out infinite;
+}
+.skeleton-pulse {
+  animation: skeleton-pulse 0.8s ease-in-out infinite;
+}
+.turn-in {
+  animation: turn-in 200ms var(--ease-out);
+}
+.fade-in {
+  animation: fade-in 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .streaming-cursor,
+  .spinner,
+  .skeleton-pulse,
+  .turn-in,
+  .fade-in {
+    animation: none;
+  }
+  .skeleton-pulse {
+    opacity: 0.3;
+  }
+  .spinner {
+    opacity: 0.6;
+  }
+  .streaming-cursor {
+    opacity: 1;
+  }
+}
+
+/* §9.3 focus rings */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* §11.1 truncation */
+.truncate-1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* tabular numerics for timeline / mono numerals */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* §8.7 hover guard — hoverFine variant gates all hover states */
+@layer utilities {
+  .hoverFine-hover_card:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow-md);
+    background: var(--brand-soft);
+  }
+  .hoverFine-hover_row:hover {
+    background: var(--bg-surface-2);
+  }
+  .hoverFine-hover_chip:hover {
+    background: var(--brand-soft);
+    border-color: var(--border-strong);
+  }
+  .hoverFine-hover_rail-link:hover {
+    background: var(--bg-surface-2);
+  }
+  .hoverFine-citation-card:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow-md);
+    background: var(--accent-truth-bg);
+    transform: scale(0.98);
+  }
+  .hoverFine-timeline-row:hover {
+    background: var(--bg-surface-2);
+  }
+}
+
+/* Custom cursor — disabled on touch + reduced-motion */
+@media (hover: none), (pointer: coarse) {
+  [data-cursor-dot],
+  [data-cursor-trail] {
+    display: none !important;
+  }
+}
+
+/* scrollbars (quiet) */
+.scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.scroll-area::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-area::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+/* §9.x chat input — soft depression in the parchment, not a floating card.
+   Low alpha so it barely differentiates from the page; near-invisible
+   border at rest; inner shadow only (no outer drop shadow). Focus adds a
+   subtle brand-tinted ring. */
+.chat-input {
+  background: rgba(var(--bg-surface-rgb), 0.35);
+  border: 1px solid rgba(var(--text-tertiary-rgb), 0.15);
+  box-shadow: inset 0 1px 3px rgba(var(--ink-rgb), 0.05);
+  backdrop-filter: blur(20px) saturate(1.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+}
+.chat-input:focus {
+  border-color: rgba(var(--brand-rgb), 0.4);
+  box-shadow: inset 0 1px 3px rgba(var(--ink-rgb), 0.05), 0 0 0 1px rgba(var(--brand-rgb), 0.3);
+}
+
+/* warm-toned (bronze family) placeholder, never browser default */
+.chat-input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+/* Minimal keyboard hint — replaces the always-visible instructional sentence. */
+.keyboard-hint {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  opacity: 0.6;
+  letter-spacing: 0.04em;
+}
+
+/* Header right cluster — recede controls until interacted with. No hover
+   background fill; just a color/opacity shift, consistent with the
+   restrained motion rules used elsewhere. */
+.header-right-cluster button,
+.header-right-cluster .user-identity-unit {
+  color: var(--text-tertiary);
+  opacity: 0.7;
+  transition: color 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+.header-right-cluster button:hover,
+.header-right-cluster .user-identity-unit:hover {
+  color: var(--text-secondary);
+  opacity: 1;
+  background: none;
+}
+
+/* Fog — volumetric noise background, sits behind the node graph.
+   The shader's smoothstep is the softness; no CSS blur needed. */
+.fog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-fog);
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+/* Olive Branch — fixed WebGL background layer (replaces the old node graph).
+   No blur on the canvas itself — nodes render crisp. Theme-aware
+   drop-shadow provides a soft glow halo around the sharp nodes without
+   softening the nodes themselves (drop-shadow preserves alpha shape,
+   unlike blur which softens everything). Dark mode: warm amber glow.
+   Light mode: soft dark halo so nodes read as ink-on-paper depth. */
+.olive-branch {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-graph);
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+[data-theme="light"] .olive-branch {
+  filter: blur(0.5px) drop-shadow(0 0 3px rgba(31, 26, 20, 0.25));
+}
+
+[data-theme="dark"] .olive-branch {
+  filter: blur(0.5px) drop-shadow(0 0 4px rgba(212, 184, 150, 0.3));
+}
+
+/* Glass panels — translucent material that lets the WebGL graph/fog show through.
+   Uses backdrop-filter blur so the animated graph is visible but softened,
+   keeping panel content legible. RGB tokens provide comma-separated channels
+   for rgba() since CSS vars can't be referenced inside rgba() directly. */
+.panel-glass {
+  background: rgba(var(--bg-surface-rgb), 0.55);
+  backdrop-filter: blur(24px) saturate(1.1);
+  -webkit-backdrop-filter: blur(24px) saturate(1.1);
+  border: 1px solid rgba(var(--accent-amber-rgb), 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 32px rgba(0, 0, 0, 0.25);
+}
+
+/* Chat content glass — lighter than panel-glass, just enough to soften
+   the fog/graph behind the reading area without hurting text contrast. */
+.chat-glass {
+  background: rgba(var(--bg-surface-rgb), 0.35);
+  backdrop-filter: blur(12px) saturate(1.05);
+  -webkit-backdrop-filter: blur(12px) saturate(1.05);
+  border: 1px solid rgba(var(--accent-amber-rgb), 0.08);
+  border-radius: var(--radius-panel, 8px);
+}
+
+/* Chat bubble — individual message card, rounded, slightly raised.
+   Uses the same glass material but at a lighter opacity so the graph
+   reads through softly behind the text. */
+.chat-bubble {
+  background: rgba(var(--bg-surface-rgb), 0.45);
+  backdrop-filter: blur(8px) saturate(1.05);
+  -webkit-backdrop-filter: blur(8px) saturate(1.05);
+  border: 1px solid rgba(var(--accent-amber-rgb), 0.10);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Custom cursor — grabbable node hover */
+.custom-cursor[data-grab="true"] {
+  width: 34px;
+  height: 34px;
+  border-color: var(--accent-amber);
+  border-width: 2px;
+}
+
+/* Custom cursor — outline ring, ref-driven (no React state in hot path).
+   Disabled on touch + reduced-motion at mount; CSS guard is a fallback. */
+.custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--brand);
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+  z-index: var(--z-tooltip);
+  transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+  will-change: transform;
+}
+.custom-cursor[data-hover="true"] {
+  width: 28px;
+  height: 28px;
+  border-color: var(--accent-truth);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .custom-cursor {
+    display: none !important;
+  }
+}
+
+/* ── Rotating thinking light — conic-gradient ring around chat input ──── */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.thinking-border {
+  position: relative;
+}
+
+.thinking-border::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--angle, 0deg),
+    transparent 0%,
+    transparent 60%,
+    var(--accent-amber) 72%,
+    var(--accent-truth) 78%,
+    var(--brand) 84%,
+    var(--accent-truth) 90%,
+    var(--accent-amber) 96%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: rotate-thinking-light 2.2s linear infinite;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.thinking-border.active::before {
+  opacity: 1;
+}
+
+.thinking-border::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(
+    from var(--angle, 0deg),
+    transparent 0%,
+    transparent 60%,
+    var(--accent-amber) 72%,
+    var(--accent-truth) 78%,
+    var(--brand) 84%,
+    var(--accent-truth) 90%,
+    var(--accent-amber) 96%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: blur(8px);
+  animation: rotate-thinking-light 2.2s linear infinite;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.thinking-border.active::after {
+  opacity: 0.55;
+}
+
+@keyframes rotate-thinking-light {
+  to {
+    --angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-border::before,
+  .thinking-border::after {
+    animation: none;
+  }
+  .thinking-border.active::before {
+    opacity: 1;
+    background: var(--accent-amber);
+  }
+  .thinking-border.active::after {
+    opacity: 0.25;
+    background: var(--accent-amber);
+    filter: blur(4px);
+  }
+}
