@@ -417,9 +417,10 @@ class AletheiaNeo4j:
             return []
     
     def get_chunk_entities(self, chunk_id: str) -> list[str]:
-        query = """
-        MATCH (d:Document {chunk_id: $chunk_id})-[r:MENTIONS]->(e:Entity)
+        query = f"""
+        MATCH (d:Document {{chunk_id: $chunk_id}})-[r:MENTIONS]->(e:Entity)
         RETURN e.normalized_name AS entity
+        LIMIT {DEGREE_CAP}
         """
         try:
             result = self._run(query, {"chunk_id": chunk_id})

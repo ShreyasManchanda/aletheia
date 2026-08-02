@@ -12,6 +12,8 @@ os.environ["QDRANT_URL"] = os.environ.get("QDRANT_URL", "http://localhost:6333")
 os.environ["DATABASE_URL"] = os.environ.get("DATABASE_URL", "postgresql://aletheia:aletheia@localhost:5432/aletheia")
 os.environ["NEO4J_URL"] = os.environ.get("NEO4J_URL", "bolt://localhost:7687")
 os.environ["NEO4J_PASSWORD"] = os.environ.get("NEO4J_PASSWORD", "aletheia_password")
+# Demo mode keeps unsigned webhooks usable in local test runs (compat with existing flows)
+os.environ.setdefault("DEMO_MODE", "true")
 
 # Tests use a dedicated collection — never touch production data
 TEST_COLLECTION_NAME = "aletheia_chunks_test"
@@ -36,6 +38,11 @@ from storage.postgres_client import get_postgres
 
 JWT_SECRET = "test-secret-key"
 JWT_ALGORITHM = "HS256"
+
+# Stable UUID point IDs (Qdrant requires UUID or int) for reciprocal RBAC assertions
+TEST_ENG_CHUNK_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1"
+TEST_HR_CHUNK_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee2"
+TEST_SLACK_ENG_CHUNK_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee3"
 
 
 def generate_token(user_id: str) -> str:
@@ -71,9 +78,10 @@ def auth_headers_admin():
 
 @pytest.fixture(scope="session")
 def engineering_scopes():
+    # Must match channel_name_to_id() output from aletheia-entities.yaml
     return [
-        "Cincidents", "Cengineerin", "Cbackend", "Cdeployment", "Cgeneral",
-        "KAFKA", "apache/kafka"
+        "Cincidents", "Cengineering", "Cbackend", "Cdeployments", "Cgeneral",
+        "KAFKA", "apache/kafka",
     ]
 
 
@@ -94,7 +102,7 @@ async def seed_test_data():
     
     test_chunks = [
         {
-            "chunk_id": str(uuid4()),
+            "chunk_id": TEST_ENG_CHUNK_ID,
             "text": "Engineering test chunk about Kafka broker configuration",
             "source_scope": "KAFKA",
             "source_scope_name": "KAFKA",
@@ -103,7 +111,7 @@ async def seed_test_data():
             "source_native_id": "KAFKA-TEST-1",
         },
         {
-            "chunk_id": str(uuid4()),
+            "chunk_id": TEST_HR_CHUNK_ID,
             "text": "HR test chunk about employee benefits",
             "source_scope": "Chrprivate",
             "source_scope_name": "#hr-private",
@@ -112,7 +120,7 @@ async def seed_test_data():
             "source_native_id": "Chrprivate_test",
         },
         {
-            "chunk_id": str(uuid4()),
+            "chunk_id": TEST_SLACK_ENG_CHUNK_ID,
             "text": "Slack engineering discussion about deployment",
             "source_scope": "Cincidents",
             "source_scope_name": "#incidents",
@@ -138,6 +146,7 @@ async def seed_test_data():
                 "source_scope": chunk_data["source_scope"],
                 "source_scope_name": chunk_data["source_scope_name"],
                 "first_150_chars": chunk_data["text"][:150],
+                "text": chunk_data["text"],
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "superseded": False,
                 "version": 1,

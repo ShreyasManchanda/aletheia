@@ -10,20 +10,26 @@ Named after the Greek concept of truth as *unconcealment* — bringing hidden kn
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-org/aletheia.git
+git clone https://github.com/ShreyasManchanda/aletheia.git
 cd aletheia
 
 # 2. Configure environment
 cp .env.example .env
-# Edit .env with your keys: GEMINI_API_KEY, OPENAI_API_KEY, JWT_SECRET, etc.
+# Edit .env with your keys: GEMINI_API_KEY, JWT_SECRET, COMPANY_LLM_API_KEY, etc.
+pip install -r requirements.txt
 
 # 3. Start infrastructure
-docker compose up -d
+docker compose up -d qdrant neo4j redis postgres
 
-# 4. Run setup wizard
+# 4. Run API + setup
+uvicorn api.main:app --reload --port 8000
+# In another terminal:
 python -m setup.wizard
 
-# 5. Access Aletheia
+# 5. Run the React UI (optional)
+cd frontend && cp .env.example .env && npm install && npm run dev
+
+# 6. Health check
 curl http://localhost:8000/health
 ```
 
@@ -39,6 +45,7 @@ See [docs/architecture.md](docs/architecture.md) for the full data flow diagram.
 - **Entity normalization is a single shared function.** Lives in `shared/normalize.py`. Used identically at ingest time and query time.
 - **Graph traversal has a degree cap of 50 edges per hop.** Prevents supernode OOM on high-volume channels.
 - **NormalizedChunk is the only schema between ingestion and storage.** 19 fields, immutable interface.
+- **Webhooks fail closed.** Unsigned webhooks are rejected unless `DEMO_MODE` or `ALLOW_INSECURE_WEBHOOKS` is set. Production must configure provider secrets.
 
 ## Demo Scenario
 
@@ -74,14 +81,20 @@ python -m evaluation.run_ragas --questions 25
 | `DATABASE_URL` | No | `postgresql://aletheia:aletheia@localhost:5432/aletheia` | Postgres connection string |
 | `QDRANT_URL` | No | `http://localhost:6333` | Qdrant connection URL |
 | `NEO4J_URL` | No | `bolt://localhost:7687` | Neo4j bolt URL |
-| `NEO4J_PASSWORD` | No | `aletheia_password` | Neo4j auth password |
+| `NEO4J_PASSWORD` | No | — | Neo4j auth password |
 | `REDIS_URL` | No | `redis://localhost:6379` | Redis connection URL |
-| `JWT_SECRET` | Yes | — | Secret key for JWT signing |
-| `GEMINI_API_KEY` | No | — | Google Gemini API key for query classification and Pass 2 linking |
-| `OPENAI_API_KEY` | No | — | OpenAI-compatible API key for answer generation |
-| `LLM_API_KEY` | No | — | Alternative to OPENAI_API_KEY |
-| `DEMO_MODE` | No | `false` | Enable demo mode (reduced context, Slack from local JSON) |
+| `JWT_SECRET` | Yes | — | Secret key for JWT signing (must match frontend `VITE_JWT_SECRET` in demo) |
+| `GEMINI_API_KEY` | No | — | Gemini key for classification, Pass 2 linking, and generation fallback |
+| `COMPANY_LLM_API_KEY` | No | — | Company LLM key for answer generation |
+| `OPENAI_API_KEY` / `LLM_API_KEY` | No | — | OpenAI-compatible alternatives for generation |
+| `DEMO_MODE` | No | `false` | Demo mode (local Slack JSON, unsigned webhooks allowed) |
+| `ALLOW_INSECURE_WEBHOOKS` | No | `0` | Accept unsigned webhooks when secrets are unset (local only) |
+| `GITHUB_WEBHOOK_SECRET` | Prod | — | GitHub webhook HMAC secret |
+| `SLACK_SIGNING_SECRET` | Prod | — | Slack request signing secret |
+| `JIRA_WEBHOOK_SECRET` | Prod | — | Jira shared webhook secret |
 | `SKIP_VERIFICATION` | No | `false` | Skip Phase 5 verification during setup |
+
+Full template: [`.env.example`](.env.example). Frontend vars: [`frontend/.env.example`](frontend/.env.example).
 
 ## Project Structure
 
@@ -95,6 +108,7 @@ aletheia/
 ├── api/            ← FastAPI routes, JWT auth, generation
 ├── worker/         ← ingestion_worker and linking_worker
 ├── setup/          ← LangGraph 6-phase setup graph
+├── frontend/       ← React chat UI (Vite + Vitest)
 ├── evaluation/     ← RAGAS evaluation runner
 ├── tests/          ← Test suites
 ├── data/           ← Mock data and generation scripts
@@ -104,13 +118,18 @@ aletheia/
 ## Development
 
 ```bash
-# Run tests
+# Backend tests
 pytest tests/ -v
-
-# Run specific test file
 pytest tests/test_rbac.py -v
 
-# Run evaluation
+# Frontend
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+npm run typecheck
+npm test
+
+# Evaluation
 python -m evaluation.run_ragas
 
 # Verify demo data

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { prefersReducedMotion } from "../lib/gsap";
 import { CLEARING_CENTER, CLEARING_RADIUS_INNER, CLEARING_RADIUS_OUTER, CLEARING_GLSL } from "../lib/clearing";
 
 // ── Ashima Arts Simplex Noise GLSL (public domain) ────────────────────
@@ -164,8 +163,6 @@ export function FogLayer({ intensity = 1.0 }: { intensity?: number }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const reduced = prefersReducedMotion();
-
     // Renderer
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -208,7 +205,6 @@ export function FogLayer({ intensity = 1.0 }: { intensity?: number }) {
       mat.uniforms.uColorTop.value = readColorVar("--fog-top", "#0A0908");
       mat.uniforms.uColorMid.value = readColorVar("--fog-mid", "#2A1F14");
       mat.uniforms.uColorBottom.value = readColorVar("--fog-bottom", "#14121A");
-      if (reduced) renderer.render(scene, camera);
     };
     const themeObserver = new MutationObserver(refreshColors);
     themeObserver.observe(document.documentElement, {
@@ -224,26 +220,11 @@ export function FogLayer({ intensity = 1.0 }: { intensity?: number }) {
 
     // Visibility pause
     let tabHidden = false;
-    const onVisibility = () => {
-      tabHidden = document.hidden;
-      if (!tabHidden && !reduced) {
-        clock.getDelta(); // clear accumulated delta so next frame doesn't jump
-        raf = requestAnimationFrame(loop);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
-    // Static frame for reduced-motion
-    if (reduced) {
-      renderer.render(scene, camera);
-    }
-
-    // Render loop
     let raf = 0;
     const clock = new THREE.Clock();
 
     function loop() {
-      if (reduced || tabHidden) return;
+      if (tabHidden) return;
       raf = requestAnimationFrame(loop);
 
       const delta = clock.getDelta();
@@ -252,10 +233,17 @@ export function FogLayer({ intensity = 1.0 }: { intensity?: number }) {
       renderer.render(scene, camera);
     }
 
-    if (!reduced) {
-      clock.start();
-      raf = requestAnimationFrame(loop);
-    }
+    const onVisibility = () => {
+      tabHidden = document.hidden;
+      if (!tabHidden) {
+        clock.getDelta(); // clear accumulated delta so next frame doesn't jump
+        raf = requestAnimationFrame(loop);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    clock.start();
+    raf = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(raf);

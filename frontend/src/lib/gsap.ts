@@ -5,9 +5,9 @@ gsap.registerPlugin(SplitText);
 
 export { gsap, SplitText };
 
+/** Demo app: always animate — ignore OS prefers-reduced-motion. */
 export function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return false;
 }
 
 export function isTouchDevice(): boolean {

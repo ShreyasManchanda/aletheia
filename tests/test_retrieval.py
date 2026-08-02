@@ -187,16 +187,18 @@ class TestContextAssembler:
         from retrieval.context_assembler import assemble_context
         
         chunks = [
-            {"chunk_id": "a", "source_doc_id": "doc-1", "chunk_index": 2, "text": "second part"},
-            {"chunk_id": "b", "source_doc_id": "doc-1", "chunk_index": 1, "text": "first part"},
-            {"chunk_id": "c", "source_doc_id": "doc-2", "chunk_index": 1, "text": "other doc"},
+            {"chunk_id": "a", "source_doc_id": "doc-1", "chunk_index": 2, "text": "second part", "score": 0.9},
+            {"chunk_id": "b", "source_doc_id": "doc-1", "chunk_index": 1, "text": "first part", "score": 0.5},
+            {"chunk_id": "c", "source_doc_id": "doc-2", "chunk_index": 1, "text": "other doc", "score": 0.1},
         ]
         
         context, sources = assemble_context(chunks, max_tokens=10000)
         
         assert len(sources) == 3
-        doc1_indices = [s["chunk_index"] for s in sources if s.get("source_doc_id") == "doc-1"]
-        assert doc1_indices == [1, 2]
+        # Assembler selects by score (not chunk_index). Both doc-1 chunks must be present.
+        doc1 = [s for s in sources if s.get("source_doc_id") == "doc-1"]
+        assert {s["chunk_index"] for s in doc1} == {1, 2}
+        assert sources[0]["chunk_id"] == "a"  # highest score first
     
     def test_assemble_context_respects_token_limit(self):
         from retrieval.context_assembler import assemble_context

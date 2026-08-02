@@ -18,7 +18,11 @@ class AletheiaQdrant:
     def __init__(self, location: str | None = None):
         if location is None:
             location = os.environ.get("QDRANT_URL", "http://localhost:6333")
-        self.client = QdrantClient(url=location)
+        # check_compatibility=False: compose pins server 1.13.x; client may be newer
+        try:
+            self.client = QdrantClient(url=location, check_compatibility=False)
+        except TypeError:
+            self.client = QdrantClient(url=location)
     
     def ensure_collection(self) -> bool:
         try:

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useReveal } from "../hooks/useReveal";
 import { StreamingCursor } from "./ui/StreamingCursor";
 import { emphasizeLine } from "../lib/emphasize";
-import { gsap, prefersReducedMotion } from "../lib/gsap";
+import { gsap } from "../lib/gsap";
 
 interface Props {
   answer: string;
@@ -28,10 +28,8 @@ export function AnswerBody({ answer, revealEnabled, forceReveal, onRevealComplet
   }, [complete, onRevealComplete]);
 
   // GSAP fade+blur-in layered on top of the existing reveal timing. Fires once
-  // per chunk when its key enters the visible set. Reduced-motion → skip (the
-  // opacity is already 1 via the inline style when visible).
+  // per chunk when its key enters the visible set.
   useEffect(() => {
-    if (prefersReducedMotion()) return;
     visible.forEach((key) => {
       if (animatedRef.current.has(key)) return;
       animatedRef.current.add(key);

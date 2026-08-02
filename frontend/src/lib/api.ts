@@ -83,6 +83,12 @@ export async function fetchHealth(token?: string): Promise<HealthResponse> {
   } catch {
     body = null;
   }
+  if (!res.ok) {
+    if (body && typeof body.status === "string") {
+      return { ...body, status: "unhealthy" };
+    }
+    throw new Error(`health http ${res.status}`);
+  }
   if (!body) {
     throw new Error("health parse error");
   }

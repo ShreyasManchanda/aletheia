@@ -109,10 +109,12 @@ function AskStatusCard({
   title,
   detail,
   onRetry,
+  onDismiss,
 }: {
   title: string;
   detail?: string | null;
   onRetry: () => void;
+  onDismiss: () => void;
 }) {
   return (
     <div
@@ -134,14 +136,24 @@ function AskStatusCard({
           {detail}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 font-medium text-brand transition-colors duration-200 hoverFine:text-brand-hover"
-        style={{ fontFamily: "var(--font-sans)", fontSize: "14px" }}
-      >
-        Retry
-      </button>
+      <div className="mt-4 flex items-center gap-4">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="font-medium text-brand transition-colors duration-200 hoverFine:text-brand-hover"
+          style={{ fontFamily: "var(--font-sans)", fontSize: "14px" }}
+        >
+          Retry
+        </button>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="font-medium text-tertiary transition-colors duration-200 hoverFine:text-secondary"
+          style={{ fontFamily: "var(--font-sans)", fontSize: "14px" }}
+        >
+          Dismiss
+        </button>
+      </div>
     </div>
   );
 }
@@ -151,11 +163,13 @@ export function PendingTurn({
   status,
   errorMessage,
   onRetry,
+  onDismiss,
 }: {
   query: string;
   status: "loading" | "error" | "timeout";
   errorMessage?: string | null;
   onRetry: () => void;
+  onDismiss: () => void;
 }) {
   return (
     <article className="turn-in scroll-mt-16">
@@ -163,18 +177,27 @@ export function PendingTurn({
         className="mb-6 max-w-[720px] italic text-secondary"
         style={{ fontFamily: "var(--font-serif)", fontSize: "20px", lineHeight: 1.45 }}
       >
-        {query}
+        {query || "…"}
       </h2>
       <div className="max-w-[720px]">
         {status === "loading" && (
           <div className="chat-bubble p-6">
             <AnswerSkeleton />
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="mt-4 font-medium text-tertiary transition-colors duration-200 hoverFine:text-secondary"
+              style={{ fontFamily: "var(--font-sans)", fontSize: "13px" }}
+            >
+              Cancel
+            </button>
           </div>
         )}
         {status === "timeout" && (
           <AskStatusCard
             title="This is taking longer than usual."
             onRetry={onRetry}
+            onDismiss={onDismiss}
           />
         )}
         {status === "error" && (
@@ -182,6 +205,7 @@ export function PendingTurn({
             title="Something broke retrieving this."
             detail={errorMessage}
             onRetry={onRetry}
+            onDismiss={onDismiss}
           />
         )}
       </div>

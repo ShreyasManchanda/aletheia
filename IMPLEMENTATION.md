@@ -3,10 +3,23 @@
 > Living document. Update this file as tasks complete, decisions change, or blockers emerge.
 > Current phase and next task should always be accurate.
 
-**Current Phase:** Final — Demo video prep
-**Next Task:** Record demo video (Timeline + Graph now wire for hero ask)
+**Current Phase:** Final — Audit remediation
+**Next Task:** Record demo video (Timeline + Graph); optionally reinstall spaCy/blis on Windows for full NER
 
 ---
+
+## Audit Remediation (2026-07-26)
+*Goal: Close audit findings without breaking demo / existing APIs.*
+
+- [x] Webhook fail-closed when secrets set; DEMO_MODE / ALLOW_INSECURE_WEBHOOKS bypass when unset; Jira signature verify
+- [x] Hybrid IDF uses `COLLECTION_NAME` + scoped filter; soft fallback to RBAC'd hit texts
+- [x] MENTIONS traversal capped at DEGREE_CAP; event title redacted with zero permitted docs
+- [x] spaCy lazy import; RBAC/fixture scope drift fixed; reciprocal RBAC tests; assembler test matches score-sort
+- [x] `test_webhooks.py`, `test_normalizer.py`, `test_linking.py` added
+- [x] Frontend: health non-2xx → unhealthy; `unknown` source type; demo JWT guards; vitest smoke tests
+- [x] Hardcoded collection name fixed in evaluation + setup verification
+
+**Complete when:** `pytest tests/` green (or skip only env-blocked ingest); frontend typecheck/build/test pass.
 
 ## Final — Event Timeline Fix (2026-07-12)
 *Goal: Hero share-session ask emits real from_timeline rows so Timeline + ConnectionGraph render.*
@@ -263,6 +276,9 @@
 
 | Date | Decision | Reason |
 |------|----------|--------|
+| 2026-07-26 | Webhook secrets fail-closed unless DEMO_MODE or ALLOW_INSECURE_WEBHOOKS | Keeps local demo unsigned webhooks working; production must set secrets |
+| 2026-07-26 | Corpus BM25 IDF sampled with caller's scope_filter + COLLECTION_NAME | Prevents loading unauthorized chunk text; soft-falls back to dense-hit IDF |
+| 2026-07-26 | Context assembler keeps score-order (test aligned, not regrouped) | Avoid citation-order churn in /ask responses |
 | 2026-06-26 | Frontend citation UX: prose answer + citation strip below (not inline `[n]` chips) | SPEC §5 still says "inline clickable references"; frontend PRD and `api/prompts/system.md` use natural-language prose citations with a separate `sources[]` strip. Better scanability, no bracket parsing, aligned with generation prompt. |
 | 2026-06-22 | Refactored /ingest/jira to use Redis webhook pattern | Consistent with SPEC.md — all three sources now use aletheia:webhooks stream + ingestion_worker |
 | 2026-06-22 | Created shared/embeddings.py for BGE embedder | Needed for semantic split detection in chunker; avoids circular dependency |

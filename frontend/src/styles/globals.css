@@ -180,11 +180,9 @@ body {
   background: transparent;
 }
 
-/* §13A — Hide default cursor on fine-pointer devices */
-@media (hover: hover) and (pointer: fine) {
-  * {
-    cursor: none !important;
-  }
+/* §13A — Hide default cursor only when custom cursor is actually active. */
+html[data-custom-cursor="on"] * {
+  cursor: none !important;
 }
 
 button {
@@ -265,32 +263,6 @@ h4 {
   animation: fade-in 200ms var(--ease-out);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-  .streaming-cursor,
-  .spinner,
-  .skeleton-pulse,
-  .turn-in,
-  .fade-in {
-    animation: none;
-  }
-  .skeleton-pulse {
-    opacity: 0.3;
-  }
-  .spinner {
-    opacity: 0.6;
-  }
-  .streaming-cursor {
-    opacity: 1;
-  }
-}
-
 /* §9.3 focus rings */
 :focus-visible {
   outline: 2px solid var(--brand);
@@ -354,7 +326,7 @@ a {
   }
 }
 
-/* Custom cursor — disabled on touch + reduced-motion */
+/* Custom cursor — disabled on touch */
 @media (hover: none), (pointer: coarse) {
   [data-cursor-dot],
   [data-cursor-trail] {
@@ -501,8 +473,7 @@ a {
   border-width: 2px;
 }
 
-/* Custom cursor — outline ring, ref-driven (no React state in hot path).
-   Disabled on touch + reduced-motion at mount; CSS guard is a fallback. */
+/* Custom cursor — outline ring, ref-driven (no React state in hot path). */
 .custom-cursor {
   position: fixed;
   top: 0;
@@ -611,18 +582,3 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .thinking-border::before,
-  .thinking-border::after {
-    animation: none;
-  }
-  .thinking-border.active::before {
-    opacity: 1;
-    background: var(--accent-amber);
-  }
-  .thinking-border.active::after {
-    opacity: 0.25;
-    background: var(--accent-amber);
-    filter: blur(4px);
-  }
-}

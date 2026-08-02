@@ -23,6 +23,12 @@ function signHs256(data: string, secret: string): string {
 
 /** Mint an HS256 JWT with `{ sub }` claim. Demo mode only — never shipped in production. */
 export function mintDemoJwt(sub: string): string {
+  if (import.meta.env.PROD) {
+    throw new Error("Demo JWT minting is disabled in production builds");
+  }
+  if (import.meta.env.VITE_DEMO_MODE !== "true") {
+    throw new Error("Demo JWT minting requires VITE_DEMO_MODE=true");
+  }
   if (!import.meta.env.VITE_JWT_SECRET) {
     throw new Error("VITE_JWT_SECRET not set");
   }

@@ -25,7 +25,22 @@ Copy this template and fill it in:
 
 ## Active Bugs
 
-*None at present.*
+### [INGESTION] spaCy/blis DLL failure on Windows blocks NER (admin entities still work)
+**Date:** 2026-07-26
+**Status:** Open (mitigated)
+**Symptom:** `import spacy` raised `ImportError: DLL load failed while importing cy` (blis); `/ingest/*/sync` returned 500 when spaCy was imported at module load.
+**Root cause:** Broken native blis wheel on this Windows Python install.
+**Fix applied:** Lazy-import spaCy inside `EntityExtractor._load_spacy()` so admin-YAML extraction and the rest of the pipeline still load; NER disabled with a warning when spaCy fails.
+**Files changed:** `ingestion/entity_extractor.py`
+**Regression risk:** Re-introducing top-level `import spacy` will break ingest again on broken hosts.
+
+### [TESTS] RBAC fixture scopes used truncated channel IDs
+**Date:** 2026-07-26
+**Status:** Fixed
+**Symptom:** `test_get_user_scopes_postgres` expected `Cengineerin` / `Cdeployment`.
+**Root cause:** Fixtures drifted from `channel_name_to_id("#engineering")` → `Cengineering`.
+**Fix applied:** Aligned conftest/test_rbac expected scopes; hardened reciprocal eng/HR chunk assertions.
+**Files changed:** `tests/conftest.py`, `tests/test_rbac.py`
 
 ---
 

@@ -50,9 +50,10 @@ async def get_event_graph(
     if not event_result:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    event_title = event_result[0].get("title") or "Untitled Event"
+    raw_event_title = event_result[0].get("title") or "Untitled Event"
 
     # RBAC: only chunks whose source_scope is permitted may appear.
+    # Redact title when the caller has no scopes (avoid leaking event names).
     if not permitted_scopes:
         return EventGraphResponse(
             event_id=event_id,
@@ -60,7 +61,7 @@ async def get_event_graph(
                 GraphNode(
                     id=event_id,
                     type="event",
-                    label=event_title,
+                    label="Event",
                     source_doc_id=None,
                 )
             ],
@@ -82,6 +83,8 @@ async def get_event_graph(
     )
 
     chunk_ids = [doc["chunk_id"] for doc in docs or []]
+    # Only expose the real title when the user can see at least one related doc.
+    event_title = raw_event_title if chunk_ids else "Event"
 
     edges: list[GraphEdge] = []
     if chunk_ids:

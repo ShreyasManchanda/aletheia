@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { gsap, SplitText, prefersReducedMotion } from "../lib/gsap";
+import { gsap, SplitText } from "../lib/gsap";
 
 interface Props {
   children: ReactNode;
@@ -19,10 +19,6 @@ export function Eyebrow({ children, className = "", as = "h2", animate = true }:
     if (!animate) return;
     const el = textRef.current;
     if (!el) return;
-    if (prefersReducedMotion()) {
-      gsap.set(el, { opacity: 1 });
-      return;
-    }
     const split = SplitText.create(el, { type: "words", mask: "words" });
     const ctx = gsap.context(() => {
       gsap.from(split.words, {

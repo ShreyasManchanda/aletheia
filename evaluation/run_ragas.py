@@ -34,7 +34,8 @@ STOPWORDS = frozenset({
 
 def get_corpus_size(qdrant) -> int:
     try:
-        result = qdrant.client.count("aletheia_chunks", exact=True)
+        from storage.qdrant_client import COLLECTION_NAME
+        result = qdrant.client.count(COLLECTION_NAME, exact=True)
         return result.count
     except Exception as e:
         logger.warning(f"Failed to get corpus size: {e}")
@@ -290,12 +291,13 @@ class TestQuestion:
 
 def sample_chunks_by_source(qdrant, num_per_source: int = 10) -> list[dict]:
     from qdrant_client.http.models import Filter, FieldCondition, MatchValue
+    from storage.qdrant_client import COLLECTION_NAME
 
     all_chunks: list[dict] = []
     for source in ["slack", "jira", "github"]:
         try:
             results = qdrant.client.query_points(
-                collection_name="aletheia_chunks",
+                collection_name=COLLECTION_NAME,
                 query=[0.0] * 384,
                 query_filter=Filter(
                     must=[FieldCondition(key="source", match=MatchValue(value=source))]
@@ -421,9 +423,10 @@ def run_evaluation(
     all_scopes = []
     for source in ["slack", "jira", "github"]:
         from qdrant_client.http.models import Filter, FieldCondition, MatchAny
+        from storage.qdrant_client import COLLECTION_NAME
         try:
             results = qdrant.client.query_points(
-                collection_name="aletheia_chunks",
+                collection_name=COLLECTION_NAME,
                 query=[0.0] * 384,
                 query_filter=Filter(
                     must=[FieldCondition(key="source", match=MatchAny(any=[source]))]

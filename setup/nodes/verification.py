@@ -115,7 +115,7 @@ async def _adaptive_verification() -> dict:
 
 
 async def _static_synthetic_verification() -> dict:
-    from storage.qdrant_client import get_qdrant
+    from storage.qdrant_client import get_qdrant, COLLECTION_NAME
     from storage.neo4j_client import get_neo4j
     from storage.postgres_client import get_postgres
     from shared.types import NormalizedChunk
@@ -190,7 +190,7 @@ async def _static_synthetic_verification() -> dict:
     finally:
         for chunk_id in synthetic_ids:
             try:
-                qdrant.client.delete(collection_name="aletheia_chunks", ids=[chunk_id])
+                qdrant.client.delete(collection_name=COLLECTION_NAME, ids=[chunk_id])
             except Exception:
                 pass
             

@@ -22,12 +22,13 @@ Must not import: setup/ (setup is tested separately, not in unit/integration sui
 conftest.py         ← shared fixtures: FastAPI TestClient, 3 JWT tokens (engineering_user, hr_user, admin_user),
                        seed_test_data fixture that inserts test chunks into Qdrant with teardown
 test_normalizer.py  ← NormalizedChunk field validation, source-specific normalisation
-test_rbac.py        ← RBAC invariant tests — most critical file in this folder. 7 tests covering
-                       engineering/HR/admin access, missing auth header, empty token, Postgres scope assertions.
-test_linking.py     ← Tier A and Tier B edge creation, stop-word filter validation
+test_rbac.py        ← RBAC invariant tests — most critical file in this folder. Reciprocal eng/HR access,
+                       missing auth header, empty token, Postgres scope assertions.
+test_linking.py     ← Tier A and Tier B edge creation (mocked Neo4j), stop-word filter validation
+test_webhooks.py    ← Jira/GitHub/Slack signature verify + DEMO_MODE insecure bypass
 test_retrieval.py   ← pipeline order, graceful degradation, query classifier routing
-test_phase3.py      ← Integration test: httpx against sync endpoints, Neo4j assertions for
-                       document subtypes, RELATED_TO edges, Event nodes, NEXT_SESSION,
+test_phase3.py      ← Integration test: httpx against sync endpoints (gated by RUN_LIVE_INGEST), Neo4j
+                       assertions for document subtypes, RELATED_TO edges, Event nodes, NEXT_SESSION,
                        SESSION_HAS_THREAD, graph traversal, Qdrant search
 ```
 

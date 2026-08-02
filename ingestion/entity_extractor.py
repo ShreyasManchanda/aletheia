@@ -4,7 +4,6 @@ from typing import Optional
 from pathlib import Path
 
 import yaml
-import spacy
 
 from shared.types import EntityMention
 from shared.normalize import normalize_entity
@@ -91,6 +90,7 @@ class EntityExtractor:
     
     def _load_spacy(self) -> None:
         try:
+            import spacy  # lazy: broken blis/DLL must not block admin-entity extraction
             self._nlp = spacy.load("en_core_web_sm")
             self._spacy_available = True
             logger.info("spaCy model loaded: en_core_web_sm")

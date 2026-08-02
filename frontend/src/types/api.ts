@@ -2,7 +2,7 @@ export type QueryRoute = "event" | "factual" | "general";
 
 export interface SourceCitation {
   chunk_id: string;
-  source: "slack" | "jira" | "github";
+  source: "slack" | "jira" | "github" | "unknown";
   source_doc_id: string;
   source_scope: string | null;
   source_scope_name: string;

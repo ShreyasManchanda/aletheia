@@ -22,12 +22,29 @@ def get_auth_headers() -> dict:
 
 
 def test_health_check():
-    resp = httpx.get(f"{BASE_URL}/health", timeout=30)
+    try:
+        resp = httpx.get(f"{BASE_URL}/health", timeout=30)
+    except (httpx.ConnectError, httpx.ReadTimeout) as exc:
+        pytest.skip(f"API not reachable at {BASE_URL}: {exc}")
     assert resp.status_code == 200
     data = resp.json()
     logger.debug(f"Health: {data}")
 
 
+def _pipeline_importable() -> bool:
+    try:
+        from ingestion.pipeline import run_pipeline  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _live_ingest_enabled() -> bool:
+    return os.environ.get("RUN_LIVE_INGEST", "").strip().lower() in ("1", "true", "yes")
+
+
+@pytest.mark.skipif(not _pipeline_importable(), reason="ingestion pipeline unavailable (e.g. spaCy/blis)")
+@pytest.mark.skipif(not _live_ingest_enabled(), reason="Set RUN_LIVE_INGEST=1 for live sync ingest (network, slow)")
 def test_ingest_jira_sync():
     headers = get_auth_headers()
     
@@ -46,6 +63,8 @@ def test_ingest_jira_sync():
     assert data.get("source") == "jira"
 
 
+@pytest.mark.skipif(not _pipeline_importable(), reason="ingestion pipeline unavailable (e.g. spaCy/blis)")
+@pytest.mark.skipif(not _live_ingest_enabled(), reason="Set RUN_LIVE_INGEST=1 for live sync ingest (network, slow)")
 def test_ingest_github_sync():
     headers = get_auth_headers()
     
@@ -64,6 +83,8 @@ def test_ingest_github_sync():
     assert data.get("source") == "github"
 
 
+@pytest.mark.skipif(not _pipeline_importable(), reason="ingestion pipeline unavailable (e.g. spaCy/blis)")
+@pytest.mark.skipif(not _live_ingest_enabled(), reason="Set RUN_LIVE_INGEST=1 for live sync ingest (network, slow)")
 def test_ingest_slack_sync():
     headers = get_auth_headers()
     

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { prefersReducedMotion, isTouchDevice } from "../lib/gsap";
+import { isTouchDevice } from "../lib/gsap";
 
 // ── Branch — node-and-edge graph: stem nodes + edges, directional leaf
 //    sprays (twin-bezier-margin leaves fanning narrowly from each stem
@@ -24,7 +24,7 @@ import { prefersReducedMotion, isTouchDevice } from "../lib/gsap";
 // origin each get their own independent transform. Sub-perceptual tremor
 // (±0.5px) stays per-node.
 //
-// Carried forward: seeded RNG, prefers-reduced-motion + tab-visibility
+// Carried forward: seeded RNG, tab-visibility pause, runtime DOM collision
 // pause, runtime DOM collision check (60px margin) covering wordmark +
 // tagline + input + chips, entrance + answer-mode transitions, light
 // leak, theme toggle. The branch path stays LOW across the full
@@ -327,7 +327,6 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const reduced = prefersReducedMotion();
     const touch = isTouchDevice();
     const rootRng = mulberry32(20260705);
     const noise = makeNoise1D(9123);
@@ -804,7 +803,6 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
         allNodes[leaf.attachIdx + ni].appearAt = n.appearAt;
       });
     });
-    if (reduced) allNodes.forEach((n) => { n.reveal = 1; });
 
     // ── Collision verification ──────────────────────────────────────────
     // Protected zones span all readable text — wordmark, tagline, input, and
@@ -1061,7 +1059,7 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
     let tabHidden = false;
     const onVisibility = () => {
       tabHidden = document.hidden;
-      if (!tabHidden && !reduced) { lastMs = performance.now(); raf = requestAnimationFrame(loop); }
+      if (!tabHidden) { lastMs = performance.now(); raf = requestAnimationFrame(loop); }
     };
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -1100,36 +1098,6 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
     };
     window.addEventListener("resize", onResize);
 
-    // ── Static frame for reduced-motion ─────────────────────────────────
-    const _stemPt = new THREE.Vector3();
-    function staticFrame() {
-      updateStemNodes(0, 0, 1, 1);
-      updateStemRibbon(1);
-      leaves.forEach((leaf) => {
-        resolveEndpoint({ kind: "stem", t: leaf.attachT }, 0, 0, 1, _stemPt);
-        transformLeaf(leaf, _stemPt, 0, 1);
-      });
-      writeEdges(0, 0, 1, 1);
-      writeBridges(0, 0, 1);
-      allNodes.forEach((n) => {
-        // stem nodes (leafIdx === -1) are brand (structural); leaf vertex
-        // nodes are brand-soft (detail) so they read as distinct dots.
-        const base = n.leafIdx === -1 ? brandColor : brandSoftColor;
-        const col = n.isAmber ? amberColor : base;
-        n.material.color.copy(col);
-      });
-      leakSprites.forEach((spr, i) => {
-        bezierPoint(SPRAY_ATTACHMENTS[i].t, STEM_A, _bp);
-        spr.position.set(_bp.x * window.innerWidth, _bp.y * window.innerHeight, 0);
-      });
-      jointSprites.forEach((spr, i) => {
-        bezierPoint(SPRAY_ATTACHMENTS[i].t, STEM_A, _bp);
-        spr.position.set(_bp.x * window.innerWidth, _bp.y * window.innerHeight, 0);
-      });
-      renderer.render(scene, camera);
-    }
-    if (reduced) staticFrame();
-
     // ── Render loop ─────────────────────────────────────────────────────
     let raf = 0;
     let lastMs = performance.now();
@@ -1137,7 +1105,7 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
     const _sp = new THREE.Vector3();
 
     function loop() {
-      if (reduced || tabHidden) return;
+      if (tabHidden) return;
       raf = requestAnimationFrame(loop);
       const now = performance.now();
       const dt = Math.min(now - lastMs, 50);
@@ -1153,8 +1121,8 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
       const colorBlend = activeBlend;
 
       // Entrance
-      const entranceActive = !reduced && time < ENTRANCE_TOTAL_MS + 500;
-      const stemReveal = reduced ? 1 : Math.min(1, time / ENTRANCE_STEM_MS);
+      const entranceActive = time < ENTRANCE_TOTAL_MS + 500;
+      const stemReveal = Math.min(1, time / ENTRANCE_STEM_MS);
 
       // Global stem gust
       const stemGustRaw = noise(5000 + time * GUST_RATE);
@@ -1178,8 +1146,7 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
         const leaf = leaves[li];
         const g = attGust[leaf.attachmentIdx];
         // entrance reveal per leaf (all nodes share leaf reveal window)
-        if (reduced) leaf.nodes.forEach((n) => { n.reveal = 1; });
-        else if (entranceActive) {
+        if (entranceActive) {
           leaf.nodes.forEach((n) => {
             const p = (time - n.appearAt) / ENTRANCE_REVEAL_WINDOW;
             n.reveal = THREE.MathUtils.clamp(p, 0, 1);
@@ -1244,7 +1211,7 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
       // Joint accents sit exactly on the stem attach point (with wave) —
       // same coordinate the spray origin resolves to, so the anchor is
       // visually fused to the stem and moves with stem sway.
-      const jointReveal = reduced ? 1 : Math.min(1, time / ENTRANCE_TOTAL_MS);
+      const jointReveal = Math.min(1, time / ENTRANCE_TOTAL_MS);
       jointSprites.forEach((spr, i) => {
         const att = SPRAY_ATTACHMENTS[i];
         resolveEndpoint({ kind: "stem", t: att.t }, time, stemGustFactor, motionAmp, _sp);
@@ -1253,7 +1220,7 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
       });
 
       // Stem ribbon + nodes + leaf edges + bridges
-      const revealScale = reduced ? 1 : Math.min(1, time / ENTRANCE_TOTAL_MS);
+      const revealScale = Math.min(1, time / ENTRANCE_TOTAL_MS);
       updateStemNodes(time, stemGustFactor, motionAmp, stemReveal);
       updateStemRibbon(stemReveal);
       writeEdges(time, stemGustFactor, motionAmp, Math.min(1, revealScale + 0.2));
@@ -1262,7 +1229,7 @@ export function OliveBranch({ intensity = 1.0 }: { intensity?: number }) {
       renderer.render(scene, camera);
     }
 
-    if (!reduced) { lastMs = performance.now(); raf = requestAnimationFrame(loop); }
+    lastMs = performance.now(); raf = requestAnimationFrame(loop);
 
     // Deferred collision check + one-shot diagnostics.
     // (a) Scale: the ortho camera maps 1 world unit = 1 screen CSS px

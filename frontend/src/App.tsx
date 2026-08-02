@@ -52,21 +52,34 @@ export function App() {
     error?: string | null;
   } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Bumps on every new ask / dismiss / auth change so superseded responses
+  // cannot overwrite the live pending state (that was locking the input).
+  const askGenRef = useRef(0);
+
+  const clearPending = useCallback(() => {
+    askGenRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setPending(null);
+  }, []);
 
   const runAsk = useCallback(
     async (query: string) => {
-      if (!jwt) return;
+      const q = query.trim();
+      if (!jwt || !q) return;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
-      setPending({ query, status: "loading" });
+      const gen = ++askGenRef.current;
+      setPending({ query: q, status: "loading" });
       try {
         const currentConvId = useStore.getState().conversationId;
         const res: AskResponse = await ask(
-          { query, conversation_id: currentConvId ?? undefined },
+          { query: q, conversation_id: currentConvId ?? undefined },
           jwt,
           controller.signal,
         );
+        if (gen !== askGenRef.current) return;
         store.addTurn(res, false);
         if (!revealCapUsed) markRevealCapUsed();
         setPending(null);
@@ -76,24 +89,36 @@ export function App() {
           setSearchParams(searchParams, { replace: true });
         }
       } catch (e) {
-        if (controller.signal.aborted) {
-          setPending({ query, status: "timeout" });
+        // Superseded by a newer ask / dismiss / user switch — ignore.
+        if (gen !== askGenRef.current) return;
+        if (e instanceof AskTimeoutError) {
+          setPending({ query: q, status: "timeout" });
         } else if (e instanceof AskError) {
           if (e.status === 401) {
             toast("Session expired — please re-select demo user.");
-            setPending({ query, status: "error", error: "Session expired" });
+            setPending({ query: q, status: "error", error: "Session expired" });
           } else {
-            setPending({ query, status: "error", error: e.detail || `HTTP ${e.status}` });
+            setPending({ query: q, status: "error", error: e.detail || `HTTP ${e.status}` });
           }
-        } else if (e instanceof AskTimeoutError) {
-          setPending({ query, status: "timeout" });
+        } else if (e instanceof DOMException && e.name === "AbortError") {
+          // Intentional abort only reaches here if gen still matches (rare);
+          // treat as timeout so the input unlocks.
+          setPending({ query: q, status: "timeout" });
         } else {
-          setPending({ query, status: "error", error: (e as Error).message });
+          setPending({ query: q, status: "error", error: (e as Error).message || "Network error" });
         }
       }
     },
     [jwt, revealCapUsed, searchParams, store, markRevealCapUsed, setSearchParams],
   );
+
+  // Drop in-flight ask when demo user / JWT changes so the input never stays locked.
+  const prevJwtRef = useRef(jwt);
+  useEffect(() => {
+    if (prevJwtRef.current === jwt) return;
+    prevJwtRef.current = jwt;
+    clearPending();
+  }, [jwt, clearPending]);
 
   // Deep link /chat?q=... pre-fill
   const initialFromDeepLink = searchParams.get("q") ?? "";
@@ -240,6 +265,7 @@ export function App() {
                       status={pending.status}
                       errorMessage={pending.error}
                       onRetry={() => runAsk(pending.query)}
+                      onDismiss={clearPending}
                     />
                   )}
                   <div className="px-4 py-3">

@@ -21,8 +21,46 @@ def get_redis():
     return redis.from_url(REDIS_URL)
 
 
+def _truthy_env(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def allow_insecure_webhooks() -> bool:
+    """Local/demo only: accept unsigned webhooks when secrets are unset."""
+    return _truthy_env("DEMO_MODE") or _truthy_env("ALLOW_INSECURE_WEBHOOKS")
+
+
+def _require_webhook_secret(secret: str, provider: str) -> None:
+    if secret:
+        return
+    if allow_insecure_webhooks():
+        return
+    raise HTTPException(
+        status_code=503,
+        detail=f"{provider} webhook secret not configured",
+    )
+
+
+def verify_jira_signature(secret_header: str | None, body: bytes) -> None:
+    secret = os.environ.get("JIRA_WEBHOOK_SECRET", "")
+    _require_webhook_secret(secret, "Jira")
+    if not secret:
+        return
+    if not secret_header:
+        raise HTTPException(status_code=401, detail="Missing signature")
+    # Accept either raw shared secret or GitHub-style sha256=<hmac> header.
+    if secret_header.startswith("sha256="):
+        expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(secret_header, f"sha256={expected}"):
+            raise HTTPException(status_code=401, detail="Invalid signature")
+        return
+    if not hmac.compare_digest(secret_header, secret):
+        raise HTTPException(status_code=401, detail="Invalid signature")
+
+
 def verify_github_signature(signature: str | None, body: bytes) -> None:
     token = os.environ.get("GITHUB_WEBHOOK_SECRET", "")
+    _require_webhook_secret(token, "GitHub")
     if not token:
         return
     if not signature or not signature.startswith("sha256="):
@@ -34,6 +72,7 @@ def verify_github_signature(signature: str | None, body: bytes) -> None:
 
 def verify_slack_signature(signature: str | None, timestamp: str | None, body: bytes) -> None:
     secret = os.environ.get("SLACK_SIGNING_SECRET", "")
+    _require_webhook_secret(secret, "Slack")
     if not secret:
         return
     if not signature or not timestamp:
@@ -252,8 +291,13 @@ async def ingest_slack_sync(
 
 
 @router.post("/webhook/jira")
-async def webhook_jira(request: Request):
+async def webhook_jira(
+    request: Request,
+    x_hub_signature_256: str | None = Header(default=None),
+    x_aletheia_webhook_secret: str | None = Header(default=None),
+):
     body = await request.body()
+    verify_jira_signature(x_hub_signature_256 or x_aletheia_webhook_secret, body)
     payload = json.loads(body) if body else {}
     event_id = push_to_stream("jira", payload)
     

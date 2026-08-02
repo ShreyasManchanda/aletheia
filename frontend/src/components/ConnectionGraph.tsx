@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import type { AskResponse, EventGraphResponse, GraphNode } from "../types/api";
 import { fetchEventGraph } from "../lib/api";
@@ -135,16 +135,7 @@ interface Props {
 
 export function ConnectionGraph({ response, eventIds, onSelectChunk, onHoverChunk }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const jwt = useStore((s) => s.jwt);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
 
   const graphQueries = useQueries({
     queries: eventIds.map((eventId) => ({
@@ -267,22 +258,14 @@ export function ConnectionGraph({ response, eventIds, onSelectChunk, onHoverChun
                     : `Event: ${node.label}`
                 }
                 transform={`translate(${node.x}, ${node.y})`}
-                onMouseEnter={
-                  prefersReducedMotion
-                    ? undefined
-                    : () => {
-                        setHoveredId(node.id);
-                        if (isChunk) onHoverChunk?.(node.id);
-                      }
-                }
-                onMouseLeave={
-                  prefersReducedMotion
-                    ? undefined
-                    : () => {
-                        setHoveredId(null);
-                        if (isChunk) onHoverChunk?.(null);
-                      }
-                }
+                onMouseEnter={() => {
+                  setHoveredId(node.id);
+                  if (isChunk) onHoverChunk?.(node.id);
+                }}
+                onMouseLeave={() => {
+                  setHoveredId(null);
+                  if (isChunk) onHoverChunk?.(null);
+                }}
                 onClick={() => isChunk && onSelectChunk(node.id)}
                 onKeyDown={(e) => {
                   if (isChunk && (e.key === "Enter" || e.key === " ")) {
@@ -291,7 +274,7 @@ export function ConnectionGraph({ response, eventIds, onSelectChunk, onHoverChun
                   }
                 }}
                 style={{
-                  cursor: prefersReducedMotion || !isChunk ? "default" : "pointer",
+                  cursor: !isChunk ? "default" : "pointer",
                   outline: "none",
                 }}
               >

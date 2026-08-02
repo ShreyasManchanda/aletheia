@@ -1,19 +1,30 @@
 import math
 import logging
 from collections import Counter
-from typing import Optional
 import re
 import threading
 
 from qdrant_client.http.models import Filter
 
+from storage.qdrant_client import COLLECTION_NAME
+
 logger = logging.getLogger(__name__)
 
-# Cache for corpus-wide IDF computation
-_corpus_doc_freqs: Optional[dict[str, int]] = None
-_corpus_avg_doc_len: Optional[float] = None
-_corpus_sample_size: Optional[int] = None
+# Cache for corpus-wide IDF computation (keyed by collection + scope fingerprint)
+_corpus_idf_cache: dict[str, tuple[dict[str, int], float, int]] = {}
 _corpus_idf_lock = threading.Lock()
+
+
+def _scope_cache_key(scope_filter: Filter | None) -> str:
+    if scope_filter is None or not scope_filter.must:
+        return f"{COLLECTION_NAME}:__none__"
+    parts: list[str] = []
+    for cond in scope_filter.must:
+        match = getattr(cond, "match", None)
+        any_vals = getattr(match, "any", None) if match is not None else None
+        if any_vals:
+            parts.extend(sorted(str(v) for v in any_vals))
+    return f"{COLLECTION_NAME}:{','.join(parts) if parts else '__empty__'}"
 
 
 class BM25Scorer:
@@ -79,23 +90,36 @@ def compute_doc_freqs(documents: list[str]) -> tuple[dict[str, int], float]:
     return doc_freqs, avg_doc_len
 
 
-def compute_corpus_doc_freqs(qdrant_client, max_docs: int = 1000) -> tuple[dict[str, int], float, int]:
-    """Compute document frequencies from a large corpus sample for accurate IDF.
-    Returns (doc_freqs, avg_doc_len, corpus_sample_size)."""
-    global _corpus_doc_freqs, _corpus_avg_doc_len, _corpus_sample_size
-    
+def compute_corpus_doc_freqs(
+    qdrant_client,
+    max_docs: int = 1000,
+    scope_filter: Filter | None = None,
+) -> tuple[dict[str, int], float, int]:
+    """Compute document frequencies from a scoped corpus sample for accurate IDF.
+
+    Always uses COLLECTION_NAME. When scope_filter is provided, only permitted
+    scopes are sampled (no cross-tenant text load). Returns
+    (doc_freqs, avg_doc_len, corpus_sample_size).
+    """
+    cache_key = _scope_cache_key(scope_filter)
+
     with _corpus_idf_lock:
-        if _corpus_doc_freqs is not None and _corpus_avg_doc_len is not None and _corpus_sample_size is not None:
-            return _corpus_doc_freqs, _corpus_avg_doc_len, _corpus_sample_size
+        cached = _corpus_idf_cache.get(cache_key)
+        if cached is not None:
+            return cached
         
         try:
-            results = qdrant_client.client.query_points(
-                collection_name="aletheia_chunks",
-                query=[0.0] * 384,
-                limit=max_docs,
-                with_payload=True,
-                with_vectors=False,
-            )
+            query_kwargs = {
+                "collection_name": COLLECTION_NAME,
+                "query": [0.0] * 384,
+                "limit": max_docs,
+                "with_payload": True,
+                "with_vectors": False,
+            }
+            if scope_filter is not None:
+                query_kwargs["query_filter"] = scope_filter
+
+            results = qdrant_client.client.query_points(**query_kwargs)
             
             documents = [p.payload.get("text", "") for p in results.points if p.payload]
             if not documents:
@@ -103,11 +127,13 @@ def compute_corpus_doc_freqs(qdrant_client, max_docs: int = 1000) -> tuple[dict[
                 return {}, 1.0, 0
             
             doc_freqs, avg_doc_len = compute_doc_freqs(documents)
-            _corpus_doc_freqs = doc_freqs
-            _corpus_avg_doc_len = avg_doc_len
-            _corpus_sample_size = len(documents)
-            logger.info(f"Computed corpus IDF from {len(documents)} docs, {len(doc_freqs)} unique terms")
-            return doc_freqs, avg_doc_len, len(documents)
+            sample_size = len(documents)
+            _corpus_idf_cache[cache_key] = (doc_freqs, avg_doc_len, sample_size)
+            logger.info(
+                f"Computed corpus IDF from {sample_size} docs "
+                f"({len(doc_freqs)} unique terms) collection={COLLECTION_NAME}"
+            )
+            return doc_freqs, avg_doc_len, sample_size
         except Exception as e:
             logger.warning(f"Failed to compute corpus IDF: {e}")
             return {}, 1.0, 0
@@ -174,7 +200,17 @@ def hybrid_search(
     if not dense_results:
         return []
     
-    doc_freqs, avg_doc_len, corpus_sample_size = compute_corpus_doc_freqs(qdrant_client)
+    doc_freqs, avg_doc_len, corpus_sample_size = compute_corpus_doc_freqs(
+        qdrant_client,
+        scope_filter=scope_filter,
+    )
+
+    # Soft fallback: IDF from already-RBAC'd dense hits if corpus sample empty
+    if corpus_sample_size <= 0:
+        hit_texts = [d.get("text", "") for d in dense_results if d.get("text")]
+        if hit_texts:
+            doc_freqs, avg_doc_len = compute_doc_freqs(hit_texts)
+            corpus_sample_size = len(hit_texts)
     
     scorer = BM25Scorer()
     query_tokens = scorer.tokenize(query)

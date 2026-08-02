@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { gsap, SplitText, prefersReducedMotion } from "../lib/gsap";
+import { gsap, SplitText } from "../lib/gsap";
 
 const CHIPS = [
   { text: "What happened with the share session errors?" },
@@ -19,21 +19,11 @@ export function EmptyState({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const reduced = prefersReducedMotion();
 
     const wordmark = root.querySelector<HTMLElement>("[data-anim='wordmark']");
     const tagline = root.querySelector<HTMLElement>("[data-anim='tagline']");
     const input = root.querySelector<HTMLElement>("[data-anim='input']");
     const chips = root.querySelectorAll<HTMLElement>("[data-anim='chip']");
-
-    const setFinal = () => {
-      gsap.set([wordmark, tagline, input, ...chips], { opacity: 1, y: 0 });
-    };
-
-    if (reduced) {
-      setFinal();
-      return;
-    }
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline();

@@ -45,11 +45,6 @@ function buildParagraphs(text: string): Paragraph[] {
   });
 }
 
-const prefersReducedMotion =
-  typeof window !== "undefined" &&
-  "matchMedia" in window &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export interface RevealResult {
   paragraphs: Paragraph[];
   visible: Set<string>;
@@ -72,7 +67,7 @@ export function useReveal(
   const paragraphs = paragraphsRef.current;
   const allKeys = flatKeysRef.current;
 
-  const revealAllNow = forceReveal || !enabled || prefersReducedMotion || allKeys.length === 0;
+  const revealAllNow = forceReveal || !enabled || allKeys.length === 0;
   const [visible, setVisible] = useState<Set<string>>(
     () => (revealAllNow ? new Set(allKeys) : new Set()),
   );
