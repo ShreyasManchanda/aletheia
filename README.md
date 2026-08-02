@@ -6,6 +6,8 @@ Aletheia is a self-hosted company knowledge assistant that automatically reconst
 
 Named after the Greek concept of truth as *unconcealment* — bringing hidden knowledge into the open.
 
+[![Watch the demo](https://img.youtube.com/vi/QJISxrrbWz8/maxresdefault.jpg)]([(https://youtu.be/QJISxrrbWz8))]
+
 ## Quick Start
 
 ```bash
